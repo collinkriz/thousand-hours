@@ -12,7 +12,7 @@ type Store = ReturnType<typeof store>
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { "cache-control": "no-store" } })
 class Oops extends Error { status: number; constructor(m: string, status = 400) { super(m); this.status = status } }
 
-const DEFAULTS_SHARE = { now: true, today: true, tree: false }
+const DEFAULTS_SHARE = { now: true, today: true, week: false, tree: false }
 const blank = () => ({
   name: "", entries: {} as Record<string, any>, goals: null as number[] | null, target: 1000, timer: null as any,
   share: { ...DEFAULTS_SHARE }, friends: {} as Record<string, number>, reqIn: {} as Record<string, string>,
@@ -82,7 +82,7 @@ function apply(doc: Doc, op: any) {
       doc.target = int(op.target, 1, 8760) ?? doc.target
       break
     }
-    case "share": doc.share = { now: !!op.share?.now, today: !!op.share?.today, tree: !!op.share?.tree }; break
+    case "share": doc.share = { now: !!op.share?.now, today: !!op.share?.today, week: !!op.share?.week, tree: !!op.share?.tree }; break
     case "drop": if (ID.test(op.id)) delete doc.inbox[op.id]; break
     case "seen": if (own(doc.waves, String(op.from))) delete doc.waves[op.from]
   }
@@ -108,6 +108,12 @@ function friendCard(id: string, d: Doc, me: string, day: string) {
   const out: any = { id, name: d.name, waved: d.waves[me] === day }
   if (d.share.now && d.timer && !d.timer.end) out.now = true
   if (d.share.today && Object.values(d.entries).some(e => e.d === day)) out.today = true
+  if (d.share.week) {
+    // Which days this week had any time at all, Sunday to today. Never how much.
+    const days = new Set(Object.values(d.entries).map(e => e.d)), n = new Date(day + "T12:00Z").getUTCDay()
+    out.week = Array.from({ length: n + 1 }, (_, i) =>
+      days.has(new Date(Date.parse(day + "T12:00Z") - (n - i) * 864e5).toISOString().slice(0, 10)) ? 1 : 0)
+  }
   if (d.share.tree) {
     const wk: Record<number, number> = {}, year = day < "2028" ? "2027" : day.slice(0, 4)
     for (const e of Object.values(d.entries)) if (e.d.startsWith(year)) {
@@ -123,13 +129,19 @@ function friendCard(id: string, d: Doc, me: string, day: string) {
 }
 
 async function state(s: Store, id: string, day: string) {
-  const doc = await load(s, id)
+  let doc = await load(s, id)
   if (!doc) throw new Oops("signed out", 401)
+  // Two people who each asked the other have both said yes, even if the requests crossed.
+  const crossed = Object.keys(doc.reqIn).filter(k => own(doc!.reqOut, k))
+  if (crossed.length) {
+    for (const k of crossed) await befriend(s, id, k)
+    doc = (await load(s, id)) ?? doc
+  }
   const friends = (await Promise.all(Object.keys(doc.friends).map(async f => {
     const d = await load(s, f)
     return d && own(d.friends, id) ? friendCard(f, d, id, day) : null
   }))).filter(Boolean)
-  const list = (o: Record<string, string>) => Object.entries(o).map(([k, name]) => ({ id: k, name }))
+  const list = (o: Record<string, string>) => Object.entries(o).filter(([k]) => !own(doc!.friends, k)).map(([k, name]) => ({ id: k, name }))
   const { entries, goals, target, timer, share, inbox, waves, name } = doc
   const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut) }
   return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
@@ -194,8 +206,8 @@ async function act(s: Store, id: string, secret: string, body: any) {
       if (!them) throw new Oops("No one here goes by that name. Check the spelling with them.", 404)
       if (own(me.friends, other)) throw new Oops(`You and ${them.name} are already friends.`)
       if (own(me.reqIn, other)) return befriend(s, id, other)
-      await edit(s, other, d => { d.reqIn[id] = me.name })
-      await edit(s, id, d => { d.reqOut[other] = them.name })
+      await edit(s, other, d => { if (!own(d.friends, id)) d.reqIn[id] = me.name })
+      await edit(s, id, d => { if (!own(d.friends, other)) d.reqOut[other] = them.name })
       return
     }
     case "accept": if (own(me.reqIn, other)) await befriend(s, id, other); return

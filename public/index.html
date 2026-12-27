@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#7FA5E6">
+<meta name="theme-color" content="#283523">
 <meta name="apple-mobile-web-app-title" content="1,000 Hours">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--page);color:var(--ink);font:500 16px/1.45 'National Park',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-body.home{background:linear-gradient(#7FA5E6,#B3B4D6 24vh,var(--blush) 52vh) var(--blush);background-repeat:no-repeat}
+body.home{background:var(--deep);color:#FBF1ED}
 h1,h2,h3,p{margin:0}
 h1{font-size:28px;font-weight:800;line-height:1.15}
 h2{font-size:19px;font-weight:750;line-height:1.25}
@@ -38,45 +38,41 @@ nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(5,
 nav button{height:62px;display:grid;place-content:center;justify-items:center;gap:2px;font-size:13px;font-weight:650}
 nav svg{width:24px;height:24px}
 nav [aria-current]{color:var(--moss)}
-.home nav{background:#1D2719;border-color:#46543F;color:#D5DBCF}
+.home nav{background:var(--deep);border-color:#43523C;color:#B9C3B1}
 .home nav [aria-current]{color:var(--blush)}
 footer{margin-top:28px;text-align:center;font-size:13px;color:var(--mute)}
-.home footer{color:#fff;margin-top:20px}
-.home main{padding-bottom:0;min-height:100dvh;display:flex;flex-direction:column}
+.home footer{color:#B9C3B1;margin-top:28px}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:14px;font-weight:750;font-size:18px;background:var(--moss);color:#fff;padding:8px 16px}
 .btn:active{filter:brightness(.92)}
 .btn.quiet{background:transparent;color:var(--moss);box-shadow:inset 0 0 0 2px var(--line)}
 .btn.warn{background:transparent;color:var(--redink);min-height:44px;font-size:16px}
 .link{font-weight:700;min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 
-/* today */
+/* today: one ring, one number, thin lines */
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.top h1{font-size:24px}
-.who{font-weight:700;border-radius:99px;padding:0 14px;min-height:40px;background:#ffffffa8;flex:none}
-.stage{display:grid;justify-items:center;margin:10px 0 4px}
-.stage svg{width:min(76vw,38vh,340px);height:auto;display:block;overflow:visible}
-.read{text-align:center;min-height:86px}
-.clock{font-size:52px;font-weight:750;line-height:1.05;display:inline-flex}
-.clock i{font-style:normal;display:inline-block;width:.62em;text-align:center}
-.clock i.c{width:.3em}
-.now{font-size:34px;font-weight:750;line-height:1.15}
-.home .sub{color:#3D4A38}
-.go{min-height:68px;border-radius:20px;background:var(--red);color:#fff;font-size:23px;font-weight:800;margin-top:10px}
-.go.stop{background:var(--deep)}
-.go.solo{margin:0}
-.add{display:block;margin:4px auto 0}
-.hills{display:block;width:100vw;margin:0 calc(50% - 50vw);height:92px;flex:none}
-.ground{background:var(--deep);color:#fff;margin:-1px calc(50% - 50vw) 0;padding:0 max(16px,calc(50vw - 264px)) calc(84px + var(--sab));flex:1}
-.duo{display:grid;gap:10px}
-.pc{display:grid;gap:9px;width:100%;text-align:left;background:#fff;color:var(--ink);border-radius:16px;padding:13px 15px}
-.pc .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.pc .nm{font-size:19px;font-weight:800;display:flex;align-items:center;gap:8px}
-.pc .out{font-size:14px;font-weight:700;color:var(--redink)}
-.bar{height:10px;border-radius:5px;background:#F1E6E1;overflow:hidden}
-.bar b{display:block;height:100%;background:var(--red);border-radius:5px}
-.bar b.ok{background:var(--olive)}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px #dd5a5438;flex:none}
-.warnbox{background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:15px}
+.top h1{font-size:19px;font-weight:550}
+.who{font-weight:550;font-size:16px;min-height:44px;padding:0 0 0 12px;color:#D9DED3;flex:none}
+.stage{position:relative;width:min(84vw,44vh,360px);margin:14px auto 22px}
+.stage svg{width:100%;height:auto;display:block;overflow:visible}
+.read{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none}
+.clock,.now{font-size:min(12vw,6.4vh,50px);font-weight:400;line-height:1.05;letter-spacing:-.01em}
+.clock{display:inline-flex}
+.clock i{font-style:normal;display:inline-block;width:.6em;text-align:center}
+.clock i.c{width:.26em}
+.home .sub{color:#C4CDBD;font-size:15px;margin-top:6px}
+.go{min-height:58px;border-radius:12px;background:var(--red);color:#fff;font-size:19px;font-weight:650}
+.go.stop{background:#FBF1ED;color:var(--ink)}
+.add{display:block;margin:6px auto 0;font-weight:550;text-decoration:none;color:#D9DED3;padding:0 16px}
+.lines{margin-top:18px}
+.ln{display:block;width:100%;text-align:left;padding:15px 0;border-top:1px solid #43523C}
+.ln .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.ln span span{color:#C4CDBD}
+.bar{height:3px;border-radius:2px;background:#43523C;margin-top:11px}
+.bar b{display:block;height:100%;background:var(--red);border-radius:2px}
+.bar b.ok{background:#AEB968}
+.ln .st{color:#C4CDBD;display:flex;align-items:center;gap:9px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}
+.warnbox{border:1px solid #6B7A62;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 
 /* calendar */
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#F3DDD5;border-radius:12px;padding:3px;margin:12px 0}
@@ -143,10 +139,14 @@ summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:p
 .addf{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
 .txt{height:50px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:#fff;width:100%;color:var(--ink);-webkit-appearance:none}
 .err{color:var(--redink);font-weight:700}
-.note{background:#fff;color:var(--ink);border-radius:16px;padding:13px 15px;margin-bottom:10px;display:grid;gap:10px}
+.note{background:#fff;color:var(--ink);border-radius:12px;padding:14px 16px;margin-bottom:12px;display:grid;gap:10px}
+.wkd{display:flex;gap:5px;margin-top:6px}
+.wkd i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:650;color:var(--mute);background:var(--page)}
+.wkd i.y{background:var(--moss);color:#fff}
+.wkd i.f{opacity:.45}
 .note .two{display:flex;gap:8px;flex-wrap:wrap}
 .stack>*+*{margin-top:12px}
-.auth{display:grid;gap:14px;text-align:left;background:#fff;border-radius:20px;padding:18px}
+.auth{color:var(--ink);display:grid;gap:14px;text-align:left;background:#fff;border-radius:20px;padding:18px}
 .auth .seg{margin:0}
 
 /* goals */
@@ -187,13 +187,13 @@ dialog::backdrop{background:#23282db0}
 .ent b{font-size:19px;white-space:nowrap}
 .ent small{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
 .pick{min-height:100dvh;display:grid!important;align-content:center;gap:16px;text-align:center;padding-bottom:calc(24px + var(--sab))!important}
-.pick svg{width:110px;margin:0 auto}
+.pick svg{width:88px;margin:0 auto}
 .pick .go{margin:0}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(80px + var(--sab));max-width:460px;margin:auto;background:var(--ink);color:#fff;border-radius:14px;padding:14px 18px;font-weight:650;text-align:center;opacity:0;pointer-events:none;transform:translateY(12px);transition:.25s;z-index:20}
 #toast.on{opacity:1;transform:none}
 .leaf{position:fixed;top:-40px;width:26px;z-index:19;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
-.sync{font-size:14px;color:#fff;background:var(--deep);text-align:center;padding:calc(6px + var(--sat)) 12px 6px;font-weight:650}
+.sync{font-size:14px;color:var(--ink);background:var(--blush);text-align:center;padding:calc(6px + var(--sat)) 12px 6px;font-weight:650}
 .sync+main{padding-top:14px}
 @media (prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}.leaf{display:none}}
 </style>
@@ -205,7 +205,7 @@ dialog::backdrop{background:#23282db0}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v2.0', YEAR=2027
+const VERSION='v2.1', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 const ACTS=['Walk','Hike','Yard','Porch','Park','Bike','Water','Reading','Eating','Camping','Snow','Other']
 const MN=['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -229,7 +229,7 @@ const DAYS=dayNo(LAST)+1
 const weekStart=d=>add(d,-D(d).getDay())
 
 // ---------- data: server copy + a queue of unsent changes, replayed on top ----------
-const blank=()=>({entries:{},goals:null,target:1000,timer:null,share:{now:true,today:true,tree:false},inbox:{},waves:{}})
+const blank=()=>({entries:{},goals:null,target:1000,timer:null,share:{now:true,today:true,week:false,tree:false},inbox:{},waves:{}})
 const noBase=()=>({v:'',doc:{},friends:[],reqIn:[],reqOut:[]})
 let auth=ls.get('auth',null), me=null, base=noBase(), queue=[], view={}
 let tab='today', month=null, online=true, syncing=false, C={}, mode='signup', formErr='', busy=false
@@ -259,8 +259,9 @@ async function call(path,body){             // one request; throws {status,messa
   const c=new AbortController(), to=setTimeout(()=>c.abort(),15000)
   try{
     const r=await fetch('/api/hours'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json',...(auth?{'x-hours-token':auth.token}:{})},body:body?JSON.stringify({d:today(),...body}):undefined,signal:c.signal})
-    const j=await r.json().catch(()=>({}))
-    if(!r.ok)throw Object.assign(new Error(j.error||'Something went wrong. Try again in a minute.'),{status:r.status})
+    const j=await r.json().catch(()=>null)
+    if(!r.ok)throw Object.assign(new Error(j?.error||'Something went wrong. Try again in a minute.'),{status:r.status})
+    if(!j||!(j.same||j.ok||(j.v&&j.doc&&j.friends)))throw new Error('cut off')   // half a reply is not a save: keep the change and resend
     return j
   }finally{clearTimeout(to)}
 }
@@ -319,12 +320,12 @@ function ringPath(r,seed=0){
     const q=r*(1+.009*Math.sin(3*a+1+seed)+.008*Math.sin(5*a+2)+.012*Math.cos(2*a))
     s+=(i?'L':'M')+(q*Math.cos(a)).toFixed(2)+' '+(q*Math.sin(a)).toFixed(2)}
   return s+'Z'}
-const sprout='<g fill="none" stroke-linecap="round"><path d="M0 16V-2" stroke="#737F2E" stroke-width="3.5"/></g><path d="M0 0C-3-13-14-15-20-13C-19-4-11 2 0 0Z" fill="#737F2E"/><path d="M0-3C2-17 13-21 21-19C20-8 11-1 0-3Z" fill="#A3AF50"/>'
-function tree(p,{R=100,tap=false,dark=false}={}){
+const seed='<g fill="none" stroke="#DD5A54"><circle r="18" stroke-width="2"/><circle r="12" stroke="#AEB968" stroke-width="1.4"/><circle r="7" stroke="#EDBFB2" stroke-width="1.4"/><circle r="2" fill="#DD5A54"/></g>'
+function tree(p,{R=100,tap=false}={}){
   const T=Math.max(view[p].target*60,1), wk=weeksOf(p).filter(w=>w.done>0), rAt=m=>R*Math.sqrt(m/T)
   let cum=0;const rings=wk.map(w=>({...w,r:rAt(cum+=w.done)}))
-  let g=`<path d="${ringPath(R)}" fill="${dark?'#ffffff78':'#FBF1ED'}" stroke="#283523" stroke-width="1.2" stroke-dasharray="3 5"/>`
-  if(!rings.length)return g+`<g transform="translate(0 2)">${sprout}</g>`
+  let g=`<path d="${ringPath(R)}" fill="#FBF1ED" stroke="#283523" stroke-width="1.2" stroke-dasharray="3 5"/>`
+  if(!rings.length)return g+`<g transform="translate(0 2)">${seed}</g>`
   const top=rings[rings.length-1].r
   g+=`<path d="${ringPath(top+Math.min(4,1.2+top*.04))}" fill="#283523"/>`
   for(let i=rings.length-1;i>=0;i--){const w=rings[i]
@@ -342,26 +343,29 @@ function pageToday(){
   const until=dayNo(FIRST)-dayNo(t)
   const frac=Math.min(1,(m+live)/Math.max(g,1)), c=2*Math.PI*114
   return `<div class="top"><h1>${nice(t)}</h1><button class="who" data-act="tab" data-k="goals" aria-label="Signed in as ${esc(auth.name)}. Goals and account">${esc(auth.name)}</button></div>
-  <div class="stage"><svg viewBox="-122 -122 244 244" role="img" aria-label="Your tree: ${hrs(total(me))} of ${view[me].target} hours. Outer ring: ${Math.round(frac*100)}% of today's goal.">
-    <circle r="114" fill="none" stroke="#ffffff90" stroke-width="9"/>
-    <circle id="arc" r="114" fill="none" stroke="${frac>=1?'#737F2E':'#DD5A54'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-frac)}" transform="rotate(-90)" opacity="${frac>0?1:0}"/>
-    ${tree(me,{R:98,dark:true})}</svg></div>
-  <div class="read">${T?`<div class="clock" id="clock" role="timer"></div><p class="sub">${m?`plus ${fmt(m)} earlier today`:`Today's goal is ${fmt(g)}`}</p>`
-    :`<p class="now">${m?fmt(m)+' today':'Nothing yet today'}</p><p class="sub">${m>=g?`Goal of ${fmt(g)} met`:m?`${fmt(g-m)} to go to reach ${fmt(g)}`:`Today's goal is ${fmt(g)}`}</p>`}</div>
+  <div class="stage"><svg viewBox="-118 -118 236 236" role="img" aria-label="${Math.round(frac*100)}% of today's goal. ${hrs(total(me))} of ${view[me].target} hours this year.">
+    <circle r="114" fill="none" stroke="#43523C" stroke-width="5"/>${yearRings()}
+    <circle id="arc" r="114" fill="none" stroke="${frac>=1?'#AEB968':'#DD5A54'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-frac)}" transform="rotate(-90)" opacity="${frac>0?1:0}"/></svg>
+    <div class="read">${T?`<div class="clock" id="clock" role="timer"></div><p class="sub">Since ${clockT(hm(T.start))}</p>`
+    :`<p class="now">${fmt(m)}</p><p class="sub">${m>=g&&m?`Goal of ${fmt(g)} met`:`of ${fmt(g)} today`}</p>`}</div></div>
   ${T&&!T.end&&live>300?`<p class="warnbox">You've been out over ${Math.floor(live/60)} hours. If you forgot to stop, tap Stop and fix the time before saving.</p>`:''}
   <button class="btn go ${T?'stop':''}" data-act="${T?'stop':'start'}">${T?(T.end?'Save your time':'Stop'):'Start time outside'}</button>
   <button class="link add" data-act="manual">Add time without the timer</button>
-  <svg class="hills" viewBox="0 0 400 92" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52C60 22 110 30 170 44S300 18 400 34V92H0Z" fill="#608ED8"/><path d="M0 70C70 52 120 40 200 58S330 62 400 46V92H0Z" fill="#737F2E"/><path d="${pines()}" fill="#283523"/></svg>
-  <div class="ground">${notes()}${progress(me)}${friendLine()}
-  ${until>0?`<p class="small" style="margin-top:12px">The challenge starts in ${until} day${until>1?'s':''}. Anything you log before January 1 is practice and won't count toward ${view[me].target.toLocaleString('en-US')}.</p>`:''}${foot()}</div>`
+  <div class="lines">${notes()}${progress(me)}${friendLines()}</div>
+  ${until>0?`<p class="sub">The challenge starts in ${until} day${until>1?'s':''}. Anything you log before January 1 is practice and won't count toward ${view[me].target.toLocaleString('en-US')}.</p>`:''}${foot()}`
 }
+// The year as fine rings inside the goal ring: one per week, spaced by hours, closing in on the edge at the target
+function yearRings(){
+  const T=Math.max(view[me].target*60,1);let sum=0
+  return weeksOf(me).filter(w=>w.done>0).map(w=>{sum+=w.done;const r=74+32*Math.min(1,sum/T);return `<path d="${ringPath(r)}" fill="none" stroke="${w.hit?'#AEB968':'#EDBFB2'}" stroke-width=".55"/>`}).join('')}
 function progress(p){
   const w=week(p,weekStart(today())),tg=view[p].target*60,tot=total(p),pc=(a,b)=>Math.min(100,a/Math.max(1,b)*100)
-  return `<button class="pc" data-act="tab" data-k="cal" aria-label="Open your calendar">
-  <div class="row"><b>This week</b><span>${fmt(w.done)} of ${fmt(w.goal)}</span></div><div class="bar"><b class="${w.hit?'ok':''}" style="width:${pc(w.done,w.goal)}%"></b></div>
-  <div class="row"><b>${YEAR}</b><span>${hrs(tot)} of ${view[p].target.toLocaleString('en-US')} hours</span></div><div class="bar"><b class="${tot>=tg?'ok':''}" style="width:${pc(tot,tg)}%"></b></div></button>`}
+  const row=(l,a,b,x,y,ok)=>`<button class="ln" data-act="tab" data-k="${l==='This week'?'cal':'stats'}"><span class="row"><span>${l}</span><span>${a} <span>of ${b}</span></span></span><div class="bar"><b class="${ok?'ok':''}" style="width:${pc(x,y)}%"></b></div></button>`
+  return row('This week',fmt(w.done),fmt(w.goal),w.done,w.goal,w.hit)+row(YEAR+'',hrs(tot),view[p].target.toLocaleString('en-US')+' hours',tot,tg,tot>=tg)}
 const names=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1)
-function friendLine(){const a=base.friends.filter(f=>f.now).map(f=>esc(f.name));return a.length?`<p style="margin:14px 2px 0;display:flex;gap:12px;align-items:center"><i class="dot"></i>${names(a)} ${a.length>1?'are':'is'} outside right now</p>`:''}
+const status=f=>f.now?'Outside right now':f.today?'Got outside today':'Nothing new yet today'
+const friendLines=()=>base.friends.map(f=>`<button class="ln" data-act="tab" data-k="friends"><span class="row"><span>${esc(f.name)}</span><span class="st">${f.now?'<i class="dot"></i>':''}${status(f)}</span></span></button>`).join('')
+const weekDots=f=>f.week?`<div class="wkd" role="img" aria-label="Out ${f.week.filter(Boolean).length} days this week">${[...'SMTWTFS'].map((l,i)=>`<i class="${f.week[i]?'y':i>=f.week.length?'f':''}">${l}</i>`).join('')}</div>`:''
 // Little cards on the home page: friend requests, waves, and "we were outside together"
 function notes(){
   const inb=Object.values(view.me.inbox).map(i=>`<div class="note"><p><b>${esc(i.name)}</b> says you two were outside together ${i.parts[0].d===today()?'today':'on '+nice(i.parts[0].d,{weekday:'long',month:'long',day:'numeric'})} for <b>${fmt(i.parts.reduce((a,x)=>a+x.m,0))}</b>${i.a?` (${esc(i.a.toLowerCase())})`:''}. Add it to your time?</p><div class="two"><button class="mini" data-act="take" data-id="${esc(i.id)}">Add it</button><button class="mini q" data-act="drop" data-id="${esc(i.id)}">No thanks</button></div></div>`)
@@ -369,24 +373,19 @@ function notes(){
   return reqs()+inb.join('')+wv.join('')}
 const reqs=()=>base.reqIn.map(q=>`<div class="note"><p><b>${esc(q.name)}</b> wants to be friends.</p><div class="two"><button class="mini" data-act="accept" data-p="${q.id}">Accept</button><button class="mini q" data-act="unfriend" data-p="${q.id}">No thanks</button></div></div>`).join('')
 function friendTree(f){                   // no scale, no numbers
-  if(!f.rings?.length)return `<svg class="t" viewBox="-26 -26 52 52" aria-hidden="true">${sprout}</svg>`
+  if(!f.rings?.length)return `<svg class="t" viewBox="-26 -26 52 52" aria-hidden="true">${seed}</svg>`
   let g=`<path d="${ringPath(103)}" fill="#283523"/>`
   for(let i=f.rings.length-1;i>=0;i--)g+=`<path d="${ringPath(100*f.rings[i])}" fill="${i%3===1?'#AEB968':'#F0C8BC'}" stroke="#A8453F" stroke-width="1"/>`
   return `<svg class="t" viewBox="-106 -106 212 212" role="img" aria-label="${esc(f.name)}'s tree">${g}</svg>`}
 function pageFriends(){
-  const s=view.me.share,tg=(k,t,d)=>`<button class="tog" style="padding:12px 0" data-act="share" data-k="${k}" aria-pressed="${s[k]}"><span>${t}<small>${d}</small></span><i></i></button>`
+  const s=view.me.share,tg=(k,t,d)=>`<button class="tog" style="padding:12px 0" data-act="share" data-k="${k}" aria-pressed="${!!s[k]}"><span>${t}<small>${d}</small></span><i></i></button>`
   return `<h1>Friends</h1><p class="mute" style="margin-top:4px">No scores and no leaderboard. Friends never see your hours, goals, calendar or notes.</p>
   <div style="margin-top:12px">${reqs()}</div>
-  <section>${base.friends.length?base.friends.map(f=>`<div class="fr">${friendTree(f)}<div><b>${esc(f.name)}</b><span>${f.now?'Outside right now':f.today?'Got outside today':''}</span><br><button class="small mute" style="text-decoration:underline;min-height:32px" data-act="unfriend" data-p="${f.id}" data-ask="1">Remove</button></div><button class="mini" data-act="wave" data-p="${f.id}"${f.waved||queue.some(o=>o.t==='wave'&&o.to===f.id)?' disabled':''}>${f.waved||queue.some(o=>o.t==='wave'&&o.to===f.id)?'Waved':'Wave'}</button></div>`).join(''):'<p>No friends added yet. Ask them which name they signed up with, then add it below.</p>'}</section>
+  <section>${base.friends.length?base.friends.map(f=>`<div class="fr">${friendTree(f)}<div><b>${esc(f.name)}</b><span>${status(f)}</span>${weekDots(f)}<button class="small mute" style="text-decoration:underline;min-height:32px" data-act="unfriend" data-p="${f.id}" data-ask="1">Remove</button></div><button class="mini" data-act="wave" data-p="${f.id}"${f.waved||queue.some(o=>o.t==='wave'&&o.to===f.id)?' disabled':''}>${f.waved||queue.some(o=>o.t==='wave'&&o.to===f.id)?'Waved':'Wave'}</button></div>`).join(''):'<p>No friends added yet. Ask them which name they signed up with, then add it below.</p>'}</section>
   <section><h2><label for="fname">Add a friend</label></h2><div class="addf"><input class="txt" id="fname" placeholder="Their account name" autocomplete="off" autocapitalize="words" maxlength="24"><button class="mini" data-act="addfriend">Send</button></div>
   ${base.reqOut.map(q=>`<div class="sum" style="margin-top:10px"><span class="mute">Waiting for ${esc(q.name)} to accept</span><button class="mini q" data-act="unfriend" data-p="${q.id}">Cancel</button></div>`).join('')}</section>
-  <section><h2>What friends can see</h2>${tg('now',"When I'm outside now",'Only while your timer is running, not for how long')}${tg('today','That I got outside today','Never how much, and nothing on days off')}${tg('tree','My tree','Just the rings, with no numbers or progress')}</section>`
+  <section><h2>What friends can see</h2>${tg('now',"When I'm outside now",'Only while your timer is running, not for how long')}${tg('today','That I got outside today','Never how much, and nothing on days off')}${tg('week','Which days I got out this week','Just the days, never how long')}${tg('tree','My tree','Just the rings, with no numbers or progress. Starts growing January 1')}</section>`
 }
-function pines(){                         // a treeline along the top of the ground
-  let s='M0 92V76';const hs=[30,18,40,24,14,34,20,46,28,16,22,38,18,30,44,20,14,32,24,42,18,28,36,16,26]
-  hs.forEach((k,i)=>{const x=i*16.7,b=80,t=b-k;s+=`L${x+1} ${b}L${x+5} ${t+k*.62}L${x+3} ${t+k*.62}L${x+6.5} ${t+k*.3}L${x+5} ${t+k*.3}L${x+8.3} ${t}L${x+11.6} ${t+k*.3}L${x+10} ${t+k*.3}L${x+13.6} ${t+k*.62}L${x+11.6} ${t+k*.62}L${x+15.6} ${b}`})
-  return s+'L400 80V92Z'}
-
 function pageCal(){
   const who=me
   const [y,mo]=month, first=y+'-'+p2(mo+1)+'-01', t=today(), last=ymd(new Date(y,mo+1,0,12))
@@ -486,12 +485,16 @@ function pageGoals(){
   <section><h2>Keep a copy</h2><p class="mute" style="margin:4px 0 12px">Download everything you've logged as a spreadsheet file.</p><button class="btn quiet" data-act="csv">Download CSV</button></section>`
 }
 
+let down=false,held=false                   // never redraw under a finger, or the tap is lost
+for(const t of ['pointerup','pointercancel'])addEventListener(t,()=>{down=false;if(held)setTimeout(()=>{if(held&&!down)render()},80)},true)
+addEventListener('pointerdown',()=>{down=true},true)
 function render(){
-  document.body.classList.toggle('home',tab==='today'||!me)
+  if(down){held=true;return}held=false
+  const dark=tab==='today'||!me;document.body.classList.toggle('home',dark);$('meta[name=theme-color]').content=dark?'#283523':'#FBF1ED'
   const app=$('#app')
   if(!me){if($('#nm')&&$('#nm').dataset.m===mode)return
     const nu=mode==='signup',ty=$('#nm')?.value||''
-    app.innerHTML=`<main class="pick"><svg viewBox="-24 -24 48 44">${sprout}</svg><h1>1,000 hours outside in ${YEAR}</h1><form class="auth"><div class="seg"><button type="button" data-act="mode" data-m="signup" aria-pressed="${nu}">Create account</button><button type="button" data-act="mode" data-m="login" aria-pressed="${!nu}">Sign in</button></div>
+    app.innerHTML=`<main class="pick"><svg viewBox="-20 -20 40 40">${seed}</svg><h1>1,000 hours outside in ${YEAR}</h1><form class="auth"><div class="seg"><button type="button" data-act="mode" data-m="signup" aria-pressed="${nu}">Create account</button><button type="button" data-act="mode" data-m="login" aria-pressed="${!nu}">Sign in</button></div>
     <label class="fld">Name<input id="nm" data-m="${mode}" name="username" autocomplete="username" autocapitalize="words" maxlength="24" value="${esc(ty)}"></label>
     <label class="fld">PIN<input id="pn" name="password" type="password" inputmode="numeric" autocomplete="${nu?'new-password':'current-password'}" maxlength="60"></label>
     ${nu?'<p class="mute small">At least 4 digits. There\'s no email reset, so pick one you\'ll remember.</p>':''}<p class="err" id="ferr" role="alert">${esc(formErr)}</p>
