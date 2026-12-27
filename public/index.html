@@ -55,7 +55,7 @@ footer{margin-top:28px;text-align:center;font-size:13px;color:var(--mute)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .top h1{font-size:19px;font-weight:550}
 .who{font-weight:550;min-height:44px;padding:0 0 0 12px;color:var(--mute);flex:none}
-main.fit{display:flex;flex-direction:column;padding-top:calc(6px + var(--sat));padding-bottom:calc(70px + var(--sab))}
+main.fit{display:flex;flex-direction:column;padding-top:calc(20px + var(--sat));padding-bottom:calc(70px + var(--sab))}
 main.fit>*{flex:none}
 main.fit .stage{flex:1 1 112px;min-height:112px;max-height:440px;margin:4px 0 16px;container-type:size;display:grid;place-items:center}
 main.fit footer{margin-top:auto;padding-top:8px}
@@ -215,7 +215,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.3', YEAR=2027
+const VERSION='v3.4', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
