@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thousand Hours</title>
+<meta name="description" content="Emily and Erin's 2027 challenge: 1,000 hours outside.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#C6C9CC">
+<meta name="apple-mobile-web-app-title" content="1,000 Hours">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="/fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'National Park';src:url(/fonts/national-park.woff2) format('woff2');font-weight:200 800;font-display:swap}
+/* palette: blush F0D7CF, mist B6B7B9, slate 616B76, olive 625E2E, clay 975C4B; the rest are tints and shades of those */
+:root{color-scheme:light;--blush:#F0D7CF;--mist:#B6B7B9;--slate:#616B76;--olive:#625E2E;--clay:#975C4B;--deep:#3C444D;--moss:var(--olive);--sprout:var(--blush);--page:#F5EBE7;--card:#fff;--ink:#2A2D2B;--mute:#59616A;--line:#DDD3CF;--red:#9A3A26;
+--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:500 16px/1.45 'National Park',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body.home{background:linear-gradient(#C6C9CC,#E3D6D2 22vh,var(--blush) 48vh) var(--blush);background-repeat:no-repeat}
+h1,h2,h3,p{margin:0}
+h1{font-size:28px;font-weight:800;line-height:1.15}
+h2{font-size:19px;font-weight:750;line-height:1.25}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:calc(16px + var(--sat)) 16px calc(92px + var(--sab))}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+nav{position:fixed;inset:auto 0 0;background:var(--card);color:var(--mute);border-top:1px solid var(--line);padding-bottom:var(--sab);z-index:5}
+nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{height:62px;display:grid;place-content:center;justify-items:center;gap:2px;font-size:13px;font-weight:650}
+nav svg{width:24px;height:24px}
+nav [aria-current]{color:var(--moss)}
+.home nav{background:var(--deep);border-color:#59626c;color:#D3D6D9}
+.home nav [aria-current]{color:var(--blush)}
+footer{margin-top:28px;text-align:center;font-size:13px;color:var(--mute)}
+.home footer{color:#fff;margin-top:20px}
+.home main{padding-bottom:0;min-height:100dvh;display:flex;flex-direction:column}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:14px;font-weight:750;font-size:18px;background:var(--moss);color:#fff;padding:8px 16px}
+.btn:active{filter:brightness(.92)}
+.btn.quiet{background:transparent;color:var(--moss);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.warn{background:transparent;color:var(--red);min-height:44px;font-size:16px}
+.link{font-weight:700;min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+
+/* today */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top h1{font-size:24px}
+.who{font-weight:700;border-radius:99px;padding:0 14px;min-height:40px;background:#ffffffa8;flex:none}
+.stage{display:grid;justify-items:center;margin:10px 0 4px}
+.stage svg{width:min(76vw,38vh,340px);height:auto;display:block;overflow:visible}
+.read{text-align:center;min-height:86px}
+.clock{font-size:52px;font-weight:750;line-height:1.05;display:inline-flex}
+.clock i{font-style:normal;display:inline-block;width:.62em;text-align:center}
+.clock i.c{width:.3em}
+.now{font-size:34px;font-weight:750;line-height:1.15}
+.home .sub{color:#4A5159}
+.go{min-height:68px;border-radius:20px;background:var(--clay);color:#fff;font-size:23px;font-weight:800;margin-top:10px}
+.go.stop{background:var(--deep)}
+.add{display:block;margin:4px auto 0}
+.hills{display:block;width:100vw;margin:0 calc(50% - 50vw);height:92px;flex:none}
+.ground{background:var(--slate);color:#fff;margin:-1px calc(50% - 50vw) 0;padding:0 max(16px,calc(50vw - 264px)) calc(84px + var(--sab));flex:1}
+.duo{display:grid;gap:10px}
+.pc{display:grid;gap:9px;width:100%;text-align:left;background:#fff;color:var(--ink);border-radius:16px;padding:13px 15px}
+.pc .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.pc .nm{font-size:19px;font-weight:800;display:flex;align-items:center;gap:8px}
+.pc .out{font-size:14px;font-weight:700;color:var(--clay)}
+.bar{height:10px;border-radius:5px;background:#E6E1DE;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--clay);border-radius:5px}
+.bar b.ok{background:var(--olive)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--clay);box-shadow:0 0 0 4px #975c4b38;flex:none}
+.warnbox{background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:15px}
+
+/* calendar */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#E5D8D3;border-radius:12px;padding:3px;margin:12px 0}
+.seg button{min-height:40px;border-radius:9px;font-weight:700;color:var(--mute)}
+.seg [aria-pressed=true]{background:#fff;color:var(--ink)}
+.mon{display:flex;align-items:center;justify-content:space-between}
+.mon button{width:48px;height:48px;display:grid;place-items:center;border-radius:12px}
+.mon button:disabled{opacity:.25}
+.mon h1{text-align:center}
+.mon p{text-align:center}
+.dow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:13px;color:var(--mute);font-weight:650;padding:10px 6px 4px}
+.week{border-radius:14px;padding:5px 5px 6px;margin-bottom:6px;transition:background .5s}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day{height:54px;border-radius:9px;display:grid;grid-template-rows:19px 1fr;justify-items:center;align-items:center;padding:2px 0 4px;background:#fff;font-weight:750;font-size:16px;line-height:1}
+.day small{font-size:12px;font-weight:600;color:var(--mute)}
+.day.zero,.day.fut{background:#ffffff70}
+.day.out{opacity:.45}
+.day.hit{background:var(--moss);color:#fff}.day.hit small{color:#F0E9D8}
+.day.today{box-shadow:0 0 0 2.5px var(--clay)}
+.wf{display:flex;justify-content:space-between;font-size:13px;font-weight:650;padding:5px 5px 0;color:#3B3F33}
+.done .wf{color:#fff}
+.done .day{background:#ffffff26;color:#fff}.done .day small{color:#F0E9D8}
+.done .day.hit{background:var(--blush);color:var(--ink)}.done .day.hit small{color:#59463F}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--mute)}
+.key span{display:flex;align-items:center;gap:6px}
+.key i{width:18px;height:18px;border-radius:5px;border:1px solid #0002}
+
+/* stats */
+section{background:var(--card);border-radius:18px;padding:16px;margin-top:12px}
+.hero{font-size:56px;font-weight:800;line-height:1}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-top:4px}
+.facts b{display:block;font-size:24px;line-height:1.2;font-weight:750}
+.facts span{font-size:14px;color:var(--mute)}
+.trees{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;text-align:center}
+.trees svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.ro{min-height:44px;font-size:15px;margin-top:4px;color:var(--mute)}
+.ro b{color:var(--ink)}
+.chart{width:100%;height:auto;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.chart text{font:600 11px 'National Park',sans-serif;fill:var(--mute)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute)}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{width:16px;height:0;border-top:3px solid}
+.hb{display:grid;grid-template-columns:92px 1fr 76px;gap:8px;align-items:center;font-size:15px;min-height:30px}
+.hb div{height:14px}.hb div i{display:block;height:100%;background:var(--moss);border-radius:0 4px 4px 0;min-width:2px}
+.hb em{font-style:normal;text-align:right;font-weight:700;white-space:nowrap}
+.patches{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;margin-top:12px;text-align:center;font-size:13px;line-height:1.2;font-weight:600}
+.patch svg{width:60px;height:60px;display:block;margin:0 auto 5px}
+.patch.no{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+td,th{padding:7px 4px;border-top:1px solid var(--line);text-align:right;font-weight:550}
+th{font-weight:700}
+td:first-child,th:first-child{text-align:left}
+summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
+
+/* goals */
+.gr{display:grid;grid-template-columns:1fr auto 72px;align-items:center;gap:8px;border-top:1px solid var(--line);min-height:52px}
+.gr:first-of-type{border:0}
+.step{display:flex;align-items:center}
+.step button{width:44px;height:44px;font-size:24px;font-weight:700;color:var(--moss);border-radius:10px;background:var(--page)}
+.step output{width:74px;text-align:center;font-weight:750}
+.gr>span:last-child{text-align:right;font-size:14px;color:var(--mute)}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.num{width:96px;height:46px;border:2px solid var(--line);border-radius:10px;text-align:center;font-weight:750;font-size:18px;background:#fff}
+
+/* sheets */
+dialog{border:0;padding:0;color:var(--ink);background:var(--page);width:100%;max-width:560px;margin:auto auto 0;border-radius:22px 22px 0 0;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+dialog[open]{animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+dialog::backdrop{background:#23282db0}
+.sh{padding:20px 18px calc(20px + var(--sab));display:grid;gap:14px}
+.sh .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.x{width:44px;height:44px;border-radius:50%;background:#E5D8D3;font-size:22px;line-height:1;flex:none}
+.dur{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center;background:#fff;border-radius:16px;padding:10px}
+.dur>button{width:48px;height:56px;border-radius:12px;background:var(--page);font-weight:750;color:var(--moss)}
+.dur div{display:flex;justify-content:center;align-items:baseline;gap:4px;font-weight:700}
+.dur input{width:62px;height:56px;font-size:38px;font-weight:800;text-align:center;border:0;border-bottom:3px solid var(--line);background:none;padding:0;border-radius:0;-moz-appearance:textfield}
+.dur input::-webkit-inner-spin-button{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:42px;padding:0 14px;border-radius:99px;background:#fff;font-weight:650;box-shadow:inset 0 0 0 1.5px var(--line)}
+.chips [aria-pressed=true]{background:var(--moss);color:#fff;box-shadow:none}
+.fld{display:grid;gap:6px;font-weight:700}
+.fld input{height:48px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;width:100%;font-weight:550;-webkit-appearance:none;text-align:left}
+.tog{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:12px 14px;text-align:left;width:100%}
+.tog span{flex:1;font-weight:700}.tog small{display:block;font-weight:550;color:var(--mute);font-size:14px}
+.tog i{width:50px;height:30px;border-radius:15px;background:var(--mist);position:relative;flex:none;transition:background .15s}
+.tog i:after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
+.tog[aria-pressed=true] i{background:var(--moss)}.tog[aria-pressed=true] i:after{left:23px}
+.tog:disabled{opacity:.6}
+.ent{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 14px;width:100%;text-align:left;min-height:56px}
+.ent b{font-size:19px;white-space:nowrap}
+.ent small{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.pick{min-height:100dvh;display:grid;align-content:center;gap:16px;text-align:center}
+.pick svg{width:150px;margin:0 auto}
+.pick .go{margin:0}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(80px + var(--sab));max-width:460px;margin:auto;background:var(--ink);color:#fff;border-radius:14px;padding:14px 18px;font-weight:650;text-align:center;opacity:0;pointer-events:none;transform:translateY(12px);transition:.25s;z-index:20}
+#toast.on{opacity:1;transform:none}
+.leaf{position:fixed;top:-40px;width:26px;z-index:19;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+.sync{font-size:14px;color:#fff;background:var(--deep);text-align:center;padding:calc(6px + var(--sat)) 12px 6px;font-weight:650}
+.sync+main{padding-top:14px}
+@media (prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}.leaf{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict'
+// ---------- setup ----------
+const VERSION='v1.0', YEAR=2027
+// To add a person: add a line here and the id in netlify/functions/hours.mts
+const PEOPLE=[{id:'emily',name:'Emily',c:'#A04E33'},{id:'erin',name:'Erin',c:'#2F69A1'}]
+const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
+const ACTS=['Walk','Hike','Yard','Porch','Park','Bike','Water','Reading','Eating','Camping','Snow','Other']
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December']
+const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+const $=s=>document.querySelector(s)
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem('th_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('th_'+k,JSON.stringify(v))}catch{}}}
+const p2=n=>String(n).padStart(2,'0')
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())
+const D=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)}
+const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return ymd(d)}
+const today=()=>ymd(new Date())
+const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)
+const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?(r?h+'h '+r+'m':h+'h'):r+'m'}
+const hrs=m=>{const h=m/60;return (h>=100?Math.floor(h):Math.floor(h*10)/10).toLocaleString('en-US')}
+const nice=(s,o={weekday:'long',month:'long',day:'numeric'})=>D(s).toLocaleDateString('en-US',o)
+const FIRST=YEAR+'-01-01', LAST=YEAR+'-12-31'
+const inYear=d=>d>=FIRST&&d<=LAST
+const dayNo=d=>Math.round((D(d)-D(FIRST))/864e5)      // 0 = January 1
+const DAYS=dayNo(LAST)+1
+const weekStart=d=>add(d,-D(d).getDay())
+
+// ---------- data: server copy + a queue of unsent changes, replayed on top ----------
+const blank=()=>({entries:{},goals:null,target:1000,timer:null})
+let base=ls.get('base',{v:'',docs:{}}), queue=ls.get('queue',[]), view={}, me=ls.get('me',null), key=ls.get('key','')
+let tab='today', who=me, month=null, online=true, locked=false, syncing=false, C={}
+function apply(doc,o){
+  if(o.t==='put')doc.entries[o.e.id]=o.e
+  else if(o.t==='del')delete doc.entries[o.id]
+  else if(o.t==='start'){if(!doc.timer)doc.timer={start:o.start,end:0}}
+  else if(o.t==='stop'){if(doc.timer?.start===o.start)doc.timer.end=o.end}
+  else if(o.t==='clear'){if(doc.timer?.start===o.start)doc.timer=null}
+  else if(o.t==='goals'){doc.goals=o.goals;doc.target=o.target}
+}
+function replay(){
+  view={}
+  for(const p of PEOPLE)view[p.id]=Object.assign(blank(),structuredClone(base.docs[p.id]||{}))
+  for(const o of queue)if(view[o.p])apply(view[o.p],o)
+  C={}
+  for(const p of PEOPLE){const by={};for(const e of Object.values(view[p.id].entries))by[e.d]=(by[e.d]||0)+e.m;C[p.id]=by}
+}
+function send(...ops){queue.push(...ops);ls.set('queue',queue);replay();render();sync()}
+async function sync(){
+  if(syncing||locked)return
+  syncing=true
+  const n=queue.length, was=online
+  let changed=false
+  try{
+    const h={'content-type':'application/json',...(key?{'x-hours-key':key}:{})}
+    const c=new AbortController(), to=setTimeout(()=>c.abort(),15000)
+    const r=n?await fetch('/api/hours',{method:'POST',headers:h,body:JSON.stringify({ops:queue.slice(0,n)}),signal:c.signal})
+             :await fetch('/api/hours?v='+encodeURIComponent(base.v),{headers:h,signal:c.signal})
+    clearTimeout(to)
+    if(r.status===401){locked=true;askKey();return}
+    if(!r.ok)throw new Error(r.status)
+    const j=await r.json()
+    online=true
+    if(!j.same){base=j;queue=queue.slice(n);ls.set('base',base);ls.set('queue',queue);replay();changed=true}
+  }catch(e){online=false}
+  finally{
+    syncing=false
+    if(changed||was!==online)render()
+    if(online&&!locked&&queue.length)sync()
+  }
+}
+
+// ---------- maths ----------
+const goalFor=(p,d)=>(view[p].goals||DEFAULTS)[D(d).getMonth()]
+const mins=(p,d)=>C[p][d]||0
+function week(p,s){let done=0,goal=0
+  const real=add(s,6)>=FIRST&&s<=LAST            // weeks touching the year only count days inside it
+  for(let i=0;i<7;i++){const d=add(s,i);if(real&&!inYear(d))continue;done+=mins(p,d);goal+=goalFor(p,d)}
+  return{done,goal,hit:goal>0&&done>=goal}}
+const total=p=>Object.entries(C[p]).reduce((a,[d,m])=>a+(inYear(d)?m:0),0)
+const planThrough=(p,n)=>{let t=0;for(let i=0;i<n;i++)t+=goalFor(p,add(FIRST,i));return t}  // first n days
+function weeksOf(p){const out=[];for(let s=weekStart(FIRST);s<=LAST;s=add(s,7))out.push({s,...week(p,s)});return out}
+function streak(p){let d=today(),n=0;if(!mins(p,d))d=add(d,-1);while(mins(p,d)){n++;d=add(d,-1)}return n}
+function best(p){let r=0,b=0;for(let i=0,d=FIRST;i<DAYS;i++,d=add(d,1)){if(mins(p,d)){r++;b=Math.max(b,r)}else r=0}return b}
+
+// ---------- the tree: one ring per week, wood area = hours ----------
+function ringPath(r,seed=0){
+  let s='';for(let i=0;i<=48;i++){const a=i/48*2*Math.PI
+    const q=r*(1+.009*Math.sin(3*a+1+seed)+.008*Math.sin(5*a+2)+.012*Math.cos(2*a))
+    s+=(i?'L':'M')+(q*Math.cos(a)).toFixed(2)+' '+(q*Math.sin(a)).toFixed(2)}
+  return s+'Z'}
+const sprout='<g fill="none" stroke-linecap="round"><path d="M0 16V-2" stroke="#625E2E" stroke-width="3.5"/></g><path d="M0 0C-3-13-14-15-20-13C-19-4-11 2 0 0Z" fill="#625E2E"/><path d="M0-3C2-17 13-21 21-19C20-8 11-1 0-3Z" fill="#8A8545"/>'
+function tree(p,{R=100,tap=false,dark=false}={}){
+  const T=Math.max(view[p].target*60,1), wk=weeksOf(p).filter(w=>w.done>0), rAt=m=>R*Math.sqrt(m/T)
+  let cum=0;const rings=wk.map(w=>({...w,r:rAt(cum+=w.done)}))
+  let g=`<path d="${ringPath(R)}" fill="${dark?'#ffffff70':'#F5EBE7'}" stroke="#616B76" stroke-width="1.2" stroke-dasharray="3 5"/>`
+  if(!rings.length)return g+`<g transform="translate(0 2)">${sprout}</g>`
+  const top=rings[rings.length-1].r
+  g+=`<path d="${ringPath(top+Math.min(4,1.2+top*.04))}" fill="#4F3329"/>`
+  for(let i=rings.length-1;i>=0;i--){const w=rings[i]
+    g+=`<path d="${ringPath(w.r)}" fill="${w.hit?'#A8A265':'#E2B9A6'}" stroke="#7A4637" stroke-width="${Math.min(1.1,.35+top/130)}"${tap?` data-act="ring" data-p="${p}" data-s="${w.s}"`:''}/>`}
+  return g+`<circle r="${Math.min(1.8,rings[0].r*.4)}" fill="#7A4637"/>`}
+
+// ---------- pages ----------
+const I={today:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.300v2.200M2.5 12h2.200M19.3 12h2.200M5.3 5.300l1.5 1.500M17.2 17.200l1.5 1.500M5.3 18.700l1.5-1.500M17.2 6.800l1.5-1.5"/>',cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.800v4M16 2.800v4"/>',stats:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.3"/><circle cx="12" cy="12" r="1.6"/>',goals:'<path d="M6 21.500V3.500M6 4.500h11.500l-2.6 4 2.6 4H6"/>'}
+const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`
+const nav=()=>`<nav><div>${[['today','Today'],['cal','Calendar'],['stats','Stats'],['goals','Goals']].map(([k,l])=>`<button data-act="tab" data-k="${k}"${tab===k?' aria-current="page"':''}>${icon(k)}${l}</button>`).join('')}</div></nav>`
+const foot=()=>`<footer>Last updated __BUILD_TIME__ (${VERSION})</footer>`
+const P=id=>PEOPLE.find(p=>p.id===id), pal=()=>PEOPLE.find(p=>p.id!==me)
+const seg=()=>`<div class="seg">${PEOPLE.map(p=>`<button data-act="who" data-p="${p.id}" aria-pressed="${who===p.id}">${p.name}${p.id===me?' (you)':''}</button>`).join('')}</div>`
+
+function pageToday(){
+  const t=today(), T=view[me].timer, live=T?((T.end||Date.now())-T.start)/6e4:0
+  const m=mins(me,t), g=goalFor(me,t)
+  const until=dayNo(FIRST)-dayNo(t)
+  const frac=Math.min(1,(m+live)/Math.max(g,1)), c=2*Math.PI*114
+  return `<div class="top"><h1>${nice(t)}</h1><button class="who" data-act="tab" data-k="goals" aria-label="Signed in as ${P(me).name}. Switch">${P(me).name}</button></div>
+  <div class="stage"><svg viewBox="-122 -122 244 244" role="img" aria-label="Your tree: ${hrs(total(me))} of ${view[me].target} hours. Outer ring: ${Math.round(frac*100)}% of today's goal.">
+    <circle r="114" fill="none" stroke="#ffffff90" stroke-width="9"/>
+    <circle id="arc" r="114" fill="none" stroke="${frac>=1?'#625E2E':'#975C4B'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-frac)}" transform="rotate(-90)" opacity="${frac>0?1:0}"/>
+    ${tree(me,{R:98,dark:true})}</svg></div>
+  <div class="read">${T?`<div class="clock" id="clock" role="timer"></div><p class="sub">${m?`plus ${fmt(m)} earlier today`:`Today's goal is ${fmt(g)}`}</p>`
+    :`<p class="now">${m?fmt(m)+' today':'Nothing yet today'}</p><p class="sub">${m>=g?`Goal of ${fmt(g)} met`:m?`${fmt(g-m)} to go to reach ${fmt(g)}`:`Today's goal is ${fmt(g)}`}</p>`}</div>
+  ${T&&!T.end&&live>300?`<p class="warnbox">You've been out over ${Math.floor(live/60)} hours. If you forgot to stop, tap Stop and fix the time before saving.</p>`:''}
+  <button class="btn go ${T?'stop':''}" data-act="${T?'stop':'start'}">${T?(T.end?'Save your time':'Stop'):'Start time outside'}</button>
+  <button class="link add" data-act="manual">Add time without the timer</button>
+  <svg class="hills" viewBox="0 0 400 92" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52C60 22 110 30 170 44S300 18 400 34V92H0Z" fill="#B6B7B9"/><path d="M0 70C70 52 120 40 200 58S330 62 400 46V92H0Z" fill="#8B929A"/><path d="${pines()}" fill="#616B76"/></svg>
+  <div class="ground"><div class="duo">${[me,pal().id].map(progress).join('')}</div>
+  ${until>0?`<p class="small" style="margin-top:12px">The challenge starts in ${until} day${until>1?'s':''}. Anything you log before January 1 is practice and won't count toward ${view[me].target.toLocaleString('en-US')}.</p>`:''}${foot()}</div>`
+}
+function progress(p){
+  const w=week(p,weekStart(today())),tm=view[p].timer,out=tm&&!tm.end,tg=view[p].target*60,tot=total(p),pc=(a,b)=>Math.min(100,a/Math.max(1,b)*100)
+  return `<button class="pc" data-act="see" data-p="${p}" aria-label="Open ${P(p).name}'s calendar"><div class="row"><span class="nm">${out?'<i class="dot"></i>':''}${p===me?'You':P(p).name}</span><span>${out?`<span class="out">Outside now, ${fmt((Date.now()-tm.start)/6e4)}</span>`:fmt(mins(p,today()))+' today'}</span></div>
+  <div class="row small"><b>This week</b><span>${fmt(w.done)} of ${fmt(w.goal)}</span></div><div class="bar"><b class="${w.hit?'ok':''}" style="width:${pc(w.done,w.goal)}%"></b></div>
+  <div class="row small"><b>${YEAR}</b><span>${hrs(tot)} of ${view[p].target.toLocaleString('en-US')} hours</span></div><div class="bar"><b class="${tot>=tg?'ok':''}" style="width:${pc(tot,tg)}%"></b></div></button>`}
+function pines(){                         // a treeline along the top of the ground
+  let s='M0 92V76';const hs=[30,18,40,24,14,34,20,46,28,16,22,38,18,30,44,20,14,32,24,42,18,28,36,16,26]
+  hs.forEach((k,i)=>{const x=i*16.7,b=80,t=b-k;s+=`L${x+1} ${b}L${x+5} ${t+k*.62}L${x+3} ${t+k*.62}L${x+6.500} ${t+k*.3}L${x+5} ${t+k*.3}L${x+8.3} ${t}L${x+11.6} ${t+k*.3}L${x+10} ${t+k*.3}L${x+13.6} ${t+k*.62}L${x+11.6} ${t+k*.62}L${x+15.6} ${b}`})
+  return s+'L400 80V92Z'}
+
+function pageCal(){
+  const [y,mo]=month, first=y+'-'+p2(mo+1)+'-01', t=today(), last=ymd(new Date(y,mo+1,0,12))
+  let done=0,goal=0;for(let d=first;d<=last;d=add(d,1)){done+=mins(who,d);goal+=goalFor(who,d)}
+  let weeks=''
+  for(let s=weekStart(first);s<=last;s=add(s,7)){
+    const w=week(who,s), pr=Math.min(1,w.done/Math.max(1,w.goal)), left=w.goal-w.done, end=add(s,6)
+    const bg=w.hit?'var(--moss)':`color-mix(in srgb,#A8A265 ${Math.round(pr*90)}%,#EADEDA)`
+    let ds='';for(let i=0;i<7;i++){const d=add(s,i),m=mins(who,d),g=goalFor(who,d),fut=d>t,hit=m>0&&m>=g,pc=Math.round(Math.min(1,m/Math.max(1,g))*100)
+      const cl=['day',hit?'hit':m?'':'zero',fut?'fut':'',D(d).getMonth()!==mo?'out':'',d===t?'today':''].join(' ')
+      const st=!w.hit&&m&&!hit?` style="background:linear-gradient(to top,#CFCB9E ${pc}%,#fff ${pc}%)"`:''
+      ds+=`<button class="${cl}"${st} data-act="day" data-d="${d}"${fut?' disabled':''} aria-label="${nice(d)}, ${fmt(m)}${hit?', goal met':''}"><small>${+d.slice(8)}</small>${m||(fut?'':'0')}</button>`}
+    weeks+=`<div class="week ${w.hit?'done':''}" style="background:${bg}"><div class="days">${ds}</div><div class="wf"><span>${w.hit?'Week goal met':s>t?'':end<t?fmt(left)+' short':fmt(left)+' to go'}</span><span>${fmt(w.done)} of ${fmt(w.goal)}</span></div></div>`}
+  const lo=(y===YEAR-1&&mo===11), hi=(y===YEAR&&mo===11)
+  return `<div class="mon"><button data-act="mon" data-n="-1" aria-label="Previous month"${lo?' disabled':''}>${chev('M15 5l-7 7 7 7')}</button><div><h1>${MN[mo]} ${y}</h1><p class="mute">${fmt(done)} of ${fmt(goal)}</p></div><button data-act="mon" data-n="1" aria-label="Next month"${hi?' disabled':''}>${chev('M9 5l7 7-7 7')}</button></div>
+  ${seg()}<div id="cal"><div class="dow">${DN.map(d=>`<span>${d.slice(0,3)}</span>`).join('')}</div>${weeks}</div>
+  <div class="key"><span><i style="background:linear-gradient(to top,#CFCB9E 50%,#fff 50%)"></i>Part of a day's goal</span><span><i style="background:var(--moss)"></i>Goal met</span><span>Numbers are minutes outside</span></div>`
+}
+const chev=d=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
+
+function pageStats(){
+  const p=who,t=today(),n=Math.max(0,Math.min(DAYS,dayNo(t)+1)),tot=total(p),T=view[p].target*60,name=p===me?'You':P(p).name,you=p===me
+  const passed=planThrough(p,Math.max(0,n-1)), diff=tot-passed, left=DAYS-Math.max(0,n-1)
+  const plan=planThrough(p,DAYS), sofar=planThrough(p,n), proj=n>=7&&sofar?tot/sofar*plan:0
+  const es=Object.values(view[p].entries).filter(e=>inYear(e.d)), wk=weeksOf(p)
+  const big=Object.entries(C[p]).filter(([d])=>inYear(d)).sort((a,b)=>b[1]-a[1])[0]
+  const status=!n?`The count starts January 1.`:tot>=T?`${name} did it. ${fmt(tot-T)} past the finish line.`:n===1?`Day one. Go get some.`:Math.abs(diff)<30?'Right on pace.':diff>0?`${fmt(diff)} ahead of pace.`:`${fmt(-diff)} behind pace.`
+  const fact=(b,s)=>`<div><b>${b}</b><span>${s}</span></div>`
+  // months
+  const mm=MN.map((_,i)=>{let done=0,goal=0;for(let d=YEAR+'-'+p2(i+1)+'-01';+d.slice(5,7)===i+1&&d.startsWith(YEAR+'');d=add(d,1)){done+=mins(p,d);goal+=goalFor(p,d)}return{done,goal}})
+  const mx=Math.max(...mm.flatMap(x=>[x.done,x.goal]),60), W=340
+  const y=v=>150-v/mx*134
+  const bars=mm.map((x,i)=>{const X=30+i*25.8,h=150-y(x.done),r=Math.min(4,h),hit=x.done&&x.done>=x.goal
+    return `<g data-act="mbar" data-t="${MN[i]}: <b>${hrs(x.done)} h</b> of ${hrs(x.goal)} h">${h>0?`<path d="M${X} 150V${150-h+r}q0-${r} ${r}-${r}h${18-2*r}q${r} 0 ${r} ${r}V150Z" fill="${hit?'#625E2E':'#B5B07A'}"/>`:''}<path d="M${X-2} ${y(x.goal)}h22" stroke="#2A2D2B" stroke-width="2"/><rect x="${X-4}" y="0" width="25.8" height="172" fill="transparent"/><text x="${X+9}" y="166" text-anchor="middle">${MN[i][0]}</text></g>`}).join('')
+  const step=niceStep(mx/60), grid=[];for(let v=step;v*60<=mx;v+=step)grid.push(`<path d="M26 ${y(v*60)}H338" stroke="#EAE4E1"/><text x="21" y="${y(v*60)+4}" text-anchor="end">${v}</text>`)
+  // weekdays
+  const wd=DN.map(()=>({m:0,n:0}));for(let i=0;i<n;i++){const d=add(FIRST,i),k=D(d).getDay();wd[k].n++;wd[k].m+=mins(p,d)}
+  const wa=wd.map(x=>x.n?x.m/x.n:0),wm=Math.max(...wa,1)
+  const ac={};for(const e of es)ac[e.a||'Not tagged']=(ac[e.a||'Not tagged']||0)+e.m
+  const al=Object.entries(ac).sort((a,b)=>b[1]-a[1]),am=al[0]?.[1]||1
+  const hb=(l,v,m)=>`<div class="hb"><span>${esc(l)}</span><div><i style="width:${v/m*100}%"></i></div><em>${fmt(v)}</em></div>`
+  return `<h1>${YEAR} so far</h1>${seg()}
+  <section><p class="hero">${hrs(tot)}</p><p class="mute" style="margin-top:4px">of ${view[p].target.toLocaleString('en-US')} hours outside</p><h2 style="margin-top:10px">${status}</h2>
+  ${proj&&tot<T?`<p class="mute">At this rate, ${you?'you':'she'}'ll finish the year around ${Math.round(proj/60).toLocaleString('en-US')} hours.</p>`:''}</section>
+  <section><h2>The two trees</h2><p class="mute small">Each week adds a ring. More hours, thicker ring. The dashed edge is the finish line.</p>
+  <div class="trees">${PEOPLE.map(q=>`<div><svg viewBox="-106 -106 212 212" role="img" aria-label="${q.name}'s tree">${tree(q.id,{tap:true})}</svg><b>${q.name}</b> ${hrs(total(q.id))} h</div>`).join('')}</div><p class="ro" id="ringro">Tap a ring to see that week.</p></section>
+  <section><h2>Hours against the plan</h2><div class="leg" style="margin:6px 0">${PEOPLE.map(q=>`<span><i style="border-color:${q.c}"></i>${q.name}</span>`).join('')}<span><i style="border-top:2px dashed #59616A"></i>${you?'Your':P(p).name+"'s"} plan</span></div>${lineChart(p,n)}<p class="ro" id="linero">Slide across the chart to see any day.</p></section>
+  <section><div class="facts">
+    ${fact(tot>=T?'Done':n&&left>0?fmt((T-tot)/left):fmt(T/DAYS),tot>=T?'goal reached':'a day needed from here')}
+    ${fact(n?fmt(tot/n):'0m','average a day')}
+    ${fact(streak(p)+' day'+(streak(p)===1?'':'s'),'current streak')}
+    ${fact(best(p)+' day'+(best(p)===1?'':'s'),'longest streak')}
+    ${fact(wk.filter(w=>w.hit).length+' of '+Math.max(0,wk.filter(w=>w.s<=t).length),'weeks turned green')}
+    ${fact(big?fmt(big[1]):'0m',big?'best day, '+nice(big[0],{month:'short',day:'numeric'}):'best day')}</div></section>
+  <section><h2>Month by month</h2><p class="mute small">Bars are hours outside. The dark line is the goal.</p><svg class="chart" viewBox="0 0 ${W} 172" role="img" aria-label="Hours by month. Same numbers in the table below.">${grid.join('')}<path d="M26 150H338" stroke="#B6B7B9"/>${bars}</svg><p class="ro" id="mbarro">Tap a month for its numbers.</p>
+  <details><summary>Show as a table</summary><table><tr><th>Month</th><th>Outside</th><th>Goal</th></tr>${mm.map((x,i)=>`<tr><td>${MN[i]}</td><td>${fmt(x.done)}</td><td>${fmt(x.goal)}</td></tr>`).join('')}</table></details></section>
+  <section><h2>Average by day of the week</h2>${tot?DN.map((d,i)=>hb(d,wa[i],wm)).join(''):`<p class="mute">Shows up once there's some time logged in ${YEAR}.</p>`}</section>
+  <section><h2>What ${you?'you':'she'} did out there</h2>${al.length?al.map(([a,m])=>hb(a,m,am)).join(''):'<p class="mute">Tag your time as a walk, porch time, a hike and so on, and it adds up here.</p>'}</section>
+  <section><h2>Trail patches</h2><div class="patches">${patches(p,tot,wk,big).map(([l,g,ok])=>`<div class="patch ${ok?'':'no'}">${patch(g,ok)}${l}</div>`).join('')}</div></section>`
+}
+const niceStep=v=>[5,10,20,25,50,100,200].find(s=>v/s<=4)||400
+function patches(p,tot,wk,big){
+  let run=0,wr=0;for(const w of wk){run=w.hit?run+1:0;wr=Math.max(wr,run)}
+  const h=tot/60,b=best(p),f=h=>[h.toLocaleString('en-US')+' hours',h>=1000?'1K':h,tot>=h*60]
+  return [['First hour','1',h>=1],f(50),f(100),f(250),f(500),f(750),f(1000),['8-hour day','8h',(big?.[1]||0)>=480],['7 days in a row','7d',b>=7],['30 days in a row','30d',b>=30],['First green week','1w',wr>=1],['4 green weeks in a row','4w',wr>=4]]}
+const patch=(g,ok)=>`<svg viewBox="0 0 60 60" aria-label="${ok?'Earned':'Not earned yet'}"><path d="M30 3L54 14V34C54 46 43 54 30 58C17 54 6 46 6 34V14Z" fill="${ok?'#616B76':'none'}" stroke="${ok?'#F0D7CF':'#B6B7B9'}" stroke-width="2.5"${ok?'':' stroke-dasharray="4 4"'}/>${ok?'<path d="M11 40L23 26L30 34L38 23L49 40C46 47 38 51 30 54C22 51 14 47 11 40Z" fill="#625E2E"/>':''}<text x="30" y="${ok?23:36}" text-anchor="middle" font-weight="800" font-size="15" fill="${ok?'#fff':'#59616A'}">${g}</text></svg>`
+
+let LC=null
+function lineChart(p,n){
+  const X=i=>30+i/DAYS*300, plan=[0],ser={}
+  for(let i=0;i<DAYS;i++)plan.push(plan[i]+goalFor(p,add(FIRST,i)))
+  for(const q of PEOPLE){const a=[0];for(let i=0;i<n;i++)a.push(a[i]+mins(q.id,add(FIRST,i)));ser[q.id]=a}
+  const mx=Math.max(plan[DAYS],view[p].target*60,...PEOPLE.map(q=>ser[q.id].at(-1))), Y=v=>170-v/mx*158
+  const path=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')
+  LC={n,plan,ser,X,Y}
+  const g=[250,500,750,1000].filter(v=>v*60<=mx*1.001).map(v=>`<path d="M30 ${Y(v*60)}H332" stroke="#EAE4E1"/><text x="26" y="${Y(v*60)+4}" text-anchor="end">${v}</text>`).join('')
+  const ms=MN.map((m,i)=>`<text x="${X(dayNo(YEAR+'-'+p2(i+1)+'-15'))}" y="186" text-anchor="middle">${m[0]}</text>`).join('')
+  return `<svg class="chart" id="line" viewBox="0 0 340 190" role="img" aria-label="Running total of hours for both people against the plan">${g}<path d="M30 170H332" stroke="#B6B7B9"/>${ms}<path d="${path(plan)}" fill="none" stroke="#59616A" stroke-width="1.5" stroke-dasharray="4 4"/>${n?PEOPLE.map(q=>`<path d="${path(ser[q.id])}" fill="none" stroke="${q.c}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(n)}" cy="${Y(ser[q.id].at(-1))}" r="4.5" fill="${q.c}" stroke="#fff" stroke-width="2"/>`).join(''):''}<path id="hair" stroke="#2A2D2B" stroke-width="1" d=""/></svg>`}
+function scrub(ev){
+  const sv=ev.target.closest?.('#line');if(!sv||!LC)return
+  const b=sv.getBoundingClientRect(),x=(ev.clientX-b.left)/b.width*340
+  const i=Math.max(1,Math.min(DAYS,Math.round((x-30)/300*DAYS)))
+  $('#hair').setAttribute('d',`M${LC.X(i)} 8V170`)
+  $('#linero').innerHTML=`<b>${nice(add(FIRST,i-1),{month:'long',day:'numeric'})}</b><br>Plan ${hrs(LC.plan[i])} h`+(i<=LC.n?PEOPLE.map(q=>`, ${q.name} <b>${hrs(LC.ser[q.id][i])} h</b>`).join(''):'')}
+
+function pageGoals(){
+  const g=view[me].goals||DEFAULTS,dm=i=>new Date(YEAR,i+1,0).getDate(),sum=g.reduce((a,x,i)=>a+x*dm(i),0)
+  return `<h1>Your goals</h1><p class="mute" style="margin-top:4px">Set how long you want to be outside each day. Weekly goals add up from these. ${pal().name} has her own.</p>
+  <section><div class="sum"><label for="target"><h2>Year target</h2></label><span><input class="num" id="target" type="number" inputmode="numeric" min="1" max="8760" value="${view[me].target}"> hours</span></div>
+  <p class="mute" style="margin-top:8px">Your months add up to <b>${hrs(sum)} hours</b>${sum>=view[me].target*60?', enough to get there.':`, which is ${hrs(view[me].target*60-sum)} short of your target.`}</p></section>
+  <section>${g.map((x,i)=>`<div class="gr"><b>${MN[i]}</b><div class="step"><button data-act="goal" data-i="${i}" data-n="-15" aria-label="Less in ${MN[i]}">−</button><output>${fmt(x)}</output><button data-act="goal" data-i="${i}" data-n="15" aria-label="More in ${MN[i]}">+</button></div><span>${hrs(x*dm(i))} h</span></div>`).join('')}
+  <button class="btn quiet" style="margin-top:12px" data-act="reset">Reset to the original plan</button></section>
+  <section><h2>This phone belongs to</h2><div class="seg" style="margin-bottom:0">${PEOPLE.map(p=>`<button data-act="iam" data-p="${p.id}" aria-pressed="${me===p.id}">${p.name}</button>`).join('')}</div></section>
+  <section><h2>Keep a copy</h2><p class="mute" style="margin:4px 0 12px">Download everything you've both logged as a spreadsheet file.</p><button class="btn quiet" data-act="csv">Download CSV</button></section>`
+}
+
+function render(){
+  document.body.classList.toggle('home',tab==='today'||!me)
+  const app=$('#app')
+  if(!me){app.innerHTML=`<main class="pick"><svg viewBox="-30 -30 60 60">${sprout}</svg><h1>1,000 hours outside in ${YEAR}</h1><p>Whose phone is this?</p>${PEOPLE.map(p=>`<button class="btn go" data-act="iam" data-p="${p.id}">${p.name}</button>`).join('')}</main>`;return}
+  const y=scrollY,fid=document.activeElement?.dataset?.act&&{...document.activeElement.dataset}
+  if(document.activeElement?.id==='target')return      // don't yank the box away mid-typing
+  const bar=queue.length&&!online?`<div class="sync">No signal. ${queue.length===1?'1 change is':queue.length+' changes are'} saved here and will send later.</div>`:''
+  app.innerHTML=bar+'<main>'+({today:pageToday,cal:pageCal,stats:pageStats,goals:pageGoals})[tab]()+(tab==='today'?'':foot())+'</main>'+nav()
+  tick();scrollTo(0,y)
+  if(fid){const el=[...app.querySelectorAll('[data-act="'+fid.act+'"]')].find(b=>Object.entries(fid).every(([k,v])=>b.dataset[k]===v));el?.focus({preventScroll:true})}
+}
+let shownDay=today(),lastMin=0
+function tick(){
+  if(today()!==shownDay){shownDay=today();return render()}
+  const c=$('#clock'),T=me&&view[me].timer
+  if(c&&T){const s=Math.max(0,Math.floor(((T.end||Date.now())-T.start)/1000)),h=Math.floor(s/3600)
+    c.innerHTML=[...(h+':'+p2(Math.floor(s/60)%60)+':'+p2(s%60))].map(x=>`<i${x===':'?' class="c"':''}>${x}</i>`).join('')
+    const a=$('#arc'),f=Math.min(1,(mins(me,today())+s/60)/Math.max(1,goalFor(me,today()))),L=2*Math.PI*114
+    a.setAttribute('stroke-dashoffset',L*(1-f));a.setAttribute('opacity',f>.002?1:0);if(f>=1)a.setAttribute('stroke','#625E2E')}
+  const mn=Math.floor(Date.now()/6e4);if(mn!==lastMin){const go=lastMin&&tab==='today'&&me&&!$('#dlg').open;lastMin=mn;if(go)render()}
+}
+
+// ---------- sheets ----------
+const dlg=$('#dlg');let F=null
+const close=()=>{F=null;if(dlg.open)dlg.close()}
+const show=h=>{dlg.innerHTML='<div class="sh">'+h+'</div>';if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+const head=t=>`<div class="hd"><h1 tabindex="-1" autofocus style="outline:0">${t}</h1><button class="x" data-act="close" aria-label="Close">×</button></div>`
+const hm=ms=>{const d=new Date(ms);return p2(d.getHours())+':'+p2(d.getMinutes())}
+const clockT=s=>{if(!s)return'';let[h,m]=s.split(':').map(Number);return (h%12||12)+':'+p2(m)+(h<12?' am':' pm')}
+function form(f){F={m:0,a:'',n:'',d:today(),w:false,...f};drawForm()}
+function overlap(){                       // would "she was with me" double-count for the other person?
+  const o=view[pal().id];if(o.timer)return true
+  if(F.mode!=='timer')return false
+  const a=F.start,b=a+F.m*6e4
+  return Object.values(o.entries).some(e=>{if(!e.s)return false;const[h,m]=e.s.split(':').map(Number),d=D(e.d);d.setHours(h,m,0,0);return +d<b&&+d+e.m*6e4>a})}
+function drawForm(){
+  const f=pal(),ov=overlap(),fm=mins(f.id,F.d);if(ov)F.w=false
+  show(head(F.mode==='timer'?'Nice. Save your time':F.mode==='edit'?'Change this time':'Add time outside')+
+  `<div class="dur"><button data-act="dur" data-n="-5" aria-label="5 minutes less">−5</button><div><input id="fh" type="number" inputmode="numeric" min="0" max="24" value="${Math.floor(F.m/60)}" aria-label="Hours">h <input id="fm" type="number" inputmode="numeric" min="0" max="59" value="${F.m%60}" aria-label="Minutes">m</div><button data-act="dur" data-n="5" aria-label="5 minutes more">+5</button></div>
+  ${F.mode==='add'?`<div class="chips">${[15,30,45,60,90,120].map(m=>`<button data-act="setm" data-n="${m}">${fmt(m)}</button>`).join('')}</div>`:''}
+  ${F.mode==='timer'?`<p class="mute">Started ${nice(ymd(new Date(F.start)),{weekday:'long'})} at ${clockT(hm(F.start))}</p>`:`<label class="fld">Day<input id="fd" type="date" value="${F.d}" min="${YEAR-1}-12-01" max="${today()}"></label>`}
+  <div class="chips" role="group" aria-label="What were you doing?">${ACTS.map(a=>`<button data-act="act" data-a="${a}" aria-pressed="${F.a===a}">${a}</button>`).join('')}</div>
+  <label class="fld">Note (optional)<input id="fn" maxlength="280" value="${esc(F.n)}" autocomplete="off"></label>
+  ${F.mode==='edit'?'':`<button class="tog" data-act="with" aria-pressed="${F.w}"${ov?' disabled':''}><span>${f.name} was with me<small>${ov?`${f.name} already has this time covered`:`Logs it for her too${fm?`. She has ${fmt(fm)} that day so far`:''}`}</small></span><i></i></button>`}
+  <button class="btn" data-act="save">Save</button>
+  ${F.mode==='timer'?`<button class="btn quiet" data-act="keep">Keep the timer going</button><button class="btn warn" data-act="toss">Throw this one away</button>`:F.mode==='edit'?`<button class="btn warn" data-act="del">Delete</button>`:''}`)}
+function readForm(){
+  if(!F||!$('#fh'))return
+  F.m=Math.max(0,Math.min(1440,(+$('#fh').value||0)*60+(+$('#fm').value||0)))
+  F.n=$('#fn').value.trim();if($('#fd')?.value)F.d=$('#fd').value}
+function daySheet(d){
+  const es=Object.values(view[who].entries).filter(e=>e.d===d).sort((a,b)=>(a.s||'~')<(b.s||'~')?-1:1),mine=who===me,g=goalFor(who,d),m=mins(who,d)
+  show(head(nice(d))+`<p><b style="font-size:24px">${fmt(m)}</b> <span class="mute">of ${fmt(g)}</span></p>`+
+  (es.length?es.map(e=>`<${mine?'button data-act="edit" data-id="'+esc(e.id)+'"':'div'} class="ent"><span>${esc(e.a||'Outside')}${e.w?' together':''}<small>${[clockT(e.s),esc(e.n)].filter(Boolean).join(', ')}</small></span><b>${fmt(e.m)}</b></${mine?'button':'div'}>`).join(''):'<p class="mute">No time logged.</p>')+
+  (mine?`<button class="btn" data-act="addday" data-d="${d}">Add time</button>`:''))}
+function askKey(){show(`<h1>Enter the passcode</h1><p class="mute">Ask Collin if you don't have it.</p><label class="fld">Passcode<input id="pk" type="password" autocomplete="off"></label><button class="btn" data-act="unlock">Unlock</button>`)}
+
+function save(){
+  readForm()
+  if(!F.m)return toast('Add at least a minute first.')
+  const ops=[],put=(p,e)=>ops.push({t:'put',p,e}),id=F.id||uid(),others=F.w?[pal().id]:[]
+  const before={d:mins(me,F.d)>=goalFor(me,F.d),w:week(me,weekStart(F.d)).hit}
+  if(F.mode==='timer'){                    // split at midnight so each day gets its own share
+    let at=F.start,left=F.m,k=0
+    while(left>0){const d=new Date(at),mid=new Date(d);mid.setHours(24,0,0,0)
+      const m=Math.min(left,Math.max(1,Math.round((mid-d)/6e4)))
+      const e={d:ymd(d),m,s:hm(at),a:F.a,n:F.n,w:F.w?1:0}
+      put(me,{...e,id:id+'-'+k});others.forEach(o=>put(o,{...e,id:id+'-'+k+'-w'}));k++
+      left-=m;at=+mid}
+    ops.push({t:'clear',p:me,start:F.start})
+  }else{
+    if(F.d>today())return toast("That day hasn't happened yet.")
+    const day=mins(me,F.d)-(F.old&&F.old.d===F.d?F.old.m:0)
+    if(day+F.m>1440)return toast('That adds up to more than 24 hours in one day.')
+    const e={d:F.d,m:F.m,s:F.old&&F.old.d===F.d?F.old.s:'',a:F.a,n:F.n,w:F.old?F.old.w:F.w?1:0}
+    put(me,{...e,id});others.forEach(o=>put(o,{...e,id:id+'-w'}))
+  }
+  const d=F.d,m=F.m;close();send(...ops)
+  const nowW=week(me,weekStart(d)).hit,nowD=mins(me,d)>=goalFor(me,d)
+  if(nowW&&!before.w){leaves(26);toast('Week goal met. That week just turned green.')}
+  else if(nowD&&!before.d){leaves(10);toast(`Daily goal met with ${fmt(mins(me,d))}.`)}
+  else toast(`Saved ${fmt(m)}.`)
+}
+function leaves(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
+  for(let i=0;i<n;i++){const e=document.createElement('div');e.className='leaf';e.style.cssText=`left:${Math.random()*96}vw;--dx:${Math.random()*160-80}px;--r:${Math.random()*900-450}deg;animation-duration:${1.8+Math.random()*1.8}s;animation-delay:${Math.random()*.6}s`
+    e.innerHTML=`<svg viewBox="0 0 24 24"><path d="M3 21C3 9 10 3 21 3C21 14 15 21 3 21Z" fill="${['#625E2E','#975C4B','#F0D7CF','#A8A265'][i%4]}"/><path d="M3 21L15 9" stroke="#0003" stroke-width="1.5"/></svg>`
+    document.body.append(e);setTimeout(()=>e.remove(),4500)}}
+let tt;function toast(s){const e=$('#toast');if(dlg.open)dlg.append(e);else document.body.append(e);e.textContent=s;requestAnimationFrame(()=>e.classList.add('on'));clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3200)}
+function csv(){
+  const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+  const rows=[['Person','Date','Start','Minutes','Activity','Together','Note']]
+  for(const p of PEOPLE)for(const e of Object.values(view[p.id].entries).sort((a,b)=>(a.d+a.s).localeCompare(b.d+b.s)))rows.push([p.name,e.d,e.s,e.m,e.a,e.w?'Yes':'',e.n])
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='thousand-hours-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+function shiftMonth(n){let[y,m]=month;m+=n;if(m<0){m=11;y--}if(m>11){m=0;y++}if(y<YEAR-1||y===YEAR-1&&m<11||y>YEAR)return;month=[y,m];render()}
+const nowMonth=()=>{const d=new Date(),y=d.getFullYear();return y<YEAR-1||y===YEAR-1&&d.getMonth()<11?[YEAR-1,11]:y>YEAR?[YEAR,11]:[y,d.getMonth()]}
+const setGoals=(g,t)=>send({t:'goals',p:me,goals:g,target:t})
+
+const A={
+  tab:b=>{tab=b.dataset.k;if(tab==='cal'){month=nowMonth();who=me}if(tab==='stats')who=me;render();scrollTo(0,0)},
+  who:b=>{who=b.dataset.p;render()},
+  see:b=>{who=b.dataset.p;tab='cal';month=nowMonth();render();scrollTo(0,0)},
+  iam:b=>{me=who=b.dataset.p;ls.set('me',me);if(document.body.classList.contains('home'))tab='today';render()},
+  start:()=>send({t:'start',p:me,start:Date.now()}),
+  stop:()=>{const T=view[me].timer;if(!T)return
+    const end=T.end||Date.now();if(!T.end)send({t:'stop',p:me,start:T.start,end})
+    form({mode:'timer',start:T.start,d:ymd(new Date(T.start)),m:Math.max(1,Math.min(1440,Math.round((end-T.start)/6e4)))})},
+  keep:()=>{const s=F.start;close();send({t:'stop',p:me,start:s,end:0})},
+  toss:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to throw it away';return}const s=F.start;close();send({t:'clear',p:me,start:s})},
+  manual:()=>form({mode:'add'}),
+  addday:b=>form({mode:'add',d:b.dataset.d}),
+  edit:b=>{const e=view[me].entries[b.dataset.id];if(e)form({mode:'edit',id:e.id,m:e.m,a:e.a,n:e.n,d:e.d,old:e})},
+  del:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}const id=F.id;close();send({t:'del',p:me,id});toast('Deleted.')},
+  save, close,
+  dur:b=>{readForm();F.m=Math.max(0,Math.min(1440,F.m+ +b.dataset.n));setDur()},
+  setm:b=>{readForm();F.m=+b.dataset.n;setDur()},
+  act:b=>{F.a=F.a===b.dataset.a?'':b.dataset.a;dlg.querySelectorAll('[data-act=act]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.a===F.a))},
+  with:b=>{F.w=!F.w;b.setAttribute('aria-pressed',F.w)},
+  day:b=>daySheet(b.dataset.d),
+  mon:b=>shiftMonth(+b.dataset.n),
+  goal:b=>{const g=[...(view[me].goals||DEFAULTS)],i=+b.dataset.i;g[i]=Math.max(0,Math.min(960,g[i]+ +b.dataset.n));setGoals(g,view[me].target)},
+  reset:()=>{setGoals([...DEFAULTS],view[me].target);toast('Back to the original monthly goals.')},
+  ring:b=>{const w=week(b.dataset.p,b.dataset.s);$('#ringro').innerHTML=`${P(b.dataset.p).name}, week of ${nice(b.dataset.s<FIRST?FIRST:b.dataset.s,{month:'long',day:'numeric'})}: <b>${fmt(w.done)}</b> of ${fmt(w.goal)}${w.hit?', goal met':''}`},
+  mbar:b=>{$('#mbarro').innerHTML=b.dataset.t},
+  csv,
+  unlock:()=>{key=$('#pk').value;ls.set('key',key);locked=false;close();sync()},
+}
+const setDur=()=>{$('#fh').value=Math.floor(F.m/60);$('#fm').value=F.m%60}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b&&!b.disabled)A[b.dataset.act]?.(b);else if(ev.target===dlg&&!locked&&F?.mode!=='timer')close()})
+document.addEventListener('change',ev=>{if(ev.target.id==='target'){const v=Math.round(+ev.target.value);ev.target.blur();if(v>=1&&v<=8760)setGoals([...(view[me].goals||DEFAULTS)],v);else{toast('Pick a target between 1 and 8,760 hours.');render()}}})
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'){if(ev.target.id==='target')ev.target.blur();if(ev.target.id==='pk')A.unlock()}})
+dlg.addEventListener('cancel',ev=>{if(locked)ev.preventDefault()})
+dlg.addEventListener('close',()=>{F=null;if(me)render()})
+document.addEventListener('pointerdown',scrub);document.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse'||ev.buttons)scrub(ev)})
+let tx=null,ty=0
+document.addEventListener('touchstart',e=>{tx=e.target.closest('#cal')?e.touches[0].clientX:null;ty=e.touches[0].clientY},{passive:true})
+document.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))shiftMonth(dx<0?1:-1)},{passive:true})
+month=nowMonth();replay();render();sync()
+setInterval(tick,1000)
+setInterval(()=>{if(!document.hidden)sync()},20000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();sync()}})
+addEventListener('online',sync)
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+</script>
+</body>
+</html>
