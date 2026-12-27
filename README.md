@@ -1,12 +1,15 @@
 # Thousand Hours
 
-Emily and Erin's 2027 challenge: 1,000 hours outside. One page (`public/index.html`), one Netlify function
-(`netlify/functions/hours.mts`), data in Netlify Blobs (store `thousand-hours`, one document per person).
+A tracker for spending 1,000 hours outside in 2027. One page (`public/index.html`), one Netlify function
+(`netlify/functions/hours.mts`), data in Netlify Blobs (store `thousand-hours`).
 
-- **Goals** default to the monthly plan (1 to 5 hours a day, 1,007 hours total). Each person can change her own.
-- **Offline:** changes are queued on the phone and sent when there's signal.
-- **Passcode (optional):** set `HOURS_KEY` in Netlify environment variables, then redeploy.
-- **Add a person:** add a line to `PEOPLE` in `index.html` and the id to `PEOPLE` in `hours.mts`.
+- **Accounts:** a name and a PIN. The PIN is stored hashed, and eight wrong tries locks sign-in for 10 minutes.
+  There's no email reset; anyone still signed in can change their PIN under Goals.
+- **Private by default:** the server only sends you your own hours. Friends (both people have to agree) see at most
+  "outside right now", "got outside today" and a tree picture, each with its own switch. See `friendCard()`.
+- **Outside together:** tagging a friend sends them a note; nothing is added to their time unless they accept it.
+- **Goals** default to the monthly plan (1 to 5 hours a day, 1,007 hours total) and can be changed per account.
+- **Offline:** changes are queued on the phone, per account, and sent when there's signal.
 - The footer's "Last updated" time is stamped by the build command in `netlify.toml`.
 
 Font: National Park (SIL Open Font License, see `public/fonts/LICENSE.txt`).

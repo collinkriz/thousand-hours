@@ -1,17 +1,59 @@
 import { getStore } from "@netlify/blobs"
 import type { Config } from "@netlify/functions"
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto"
 
-// One JSON document per person. Writes are small operations applied with an
-// etag check and retry, so two phones saving at once can't erase each other.
-const PEOPLE = ["emily", "erin"] // keep in step with PEOPLE in public/index.html
+// Two documents per person: "a/<id>" (sign-in) and "u/<id>" (their hours).
+// Your own document only ever goes to you. Friends get the small card built in friendCard().
+// Every write is an etag-checked update with retry, so simultaneous saves can't erase each other.
 const DAY = /^\d{4}-\d{2}-\d{2}$/
-const ID = /^[a-z0-9-]{4,40}$/
+const ID = /^[a-z0-9-]{4,60}$/
 const store = () => getStore({ name: "thousand-hours", consistency: "strong" })
+type Store = ReturnType<typeof store>
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { "cache-control": "no-store" } })
-const blank = () => ({ entries: {} as Record<string, any>, goals: null as number[] | null, target: 1000, timer: null as any })
+class Oops extends Error { status: number; constructor(m: string, status = 400) { super(m); this.status = status } }
+
+const DEFAULTS_SHARE = { now: true, today: true, tree: false }
+const blank = () => ({
+  name: "", entries: {} as Record<string, any>, goals: null as number[] | null, target: 1000, timer: null as any,
+  share: { ...DEFAULTS_SHARE }, friends: {} as Record<string, number>, reqIn: {} as Record<string, string>,
+  reqOut: {} as Record<string, string>, inbox: {} as Record<string, any>, waves: {} as Record<string, string>,
+})
+type Doc = ReturnType<typeof blank>
+
 const int = (v: unknown, lo: number, hi: number) => {
   const n = Math.round(Number(v))
   return Number.isFinite(n) && n >= lo && n <= hi ? n : null
+}
+const toId = (name: unknown) => String(name ?? "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "")
+const tidy = (name: unknown) => String(name ?? "").trim().replace(/\s+/g, " ")
+const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
+const sha = (s: string) => createHash("sha256").update(s).digest("hex")
+const hashPin = (pin: string, salt: string) => scryptSync(pin, salt, 32).toString("hex")
+const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
+const checkPin = (pin: unknown) => {
+  const p = String(pin ?? "")
+  if (p.length < 4 || p.length > 60) throw new Oops("Use a PIN with at least 4 digits.")
+  return p
+}
+
+async function update<T>(s: Store, key: string, make: (() => any) | null, fn: (d: any) => T): Promise<T | undefined> {
+  for (let i = 0; i < 8; i++) {
+    const cur = await s.getWithMetadata(key, { type: "json" })
+    if (!cur && !make) return undefined
+    const doc = make ? { ...make(), ...(cur?.data ?? {}) } : cur!.data
+    const out = fn(doc)
+    const { modified } = await s.setJSON(key, doc, cur ? { onlyIfMatch: cur.etag } : { onlyIfNew: true })
+    if (modified) return out
+    await new Promise(r => setTimeout(r, 40 + Math.random() * 120 * (i + 1)))
+  }
+  throw new Error("could not save " + key)
+}
+// Never creates a document: a deleted account stays deleted.
+const edit = <T,>(s: Store, id: string, fn: (d: Doc) => T) =>
+  update(s, "u/" + id, null, (d: any) => { for (const [k, v] of Object.entries(blank())) d[k] ??= v; return fn(d) })
+const load = async (s: Store, id: string): Promise<Doc | null> => {
+  const d = await s.get("u/" + id, { type: "json" })
+  return d ? { ...blank(), ...d } : null
 }
 
 function cleanEntry(e: any) {
@@ -22,69 +64,184 @@ function cleanEntry(e: any) {
     s: /^\d{2}:\d{2}$/.test(e.s) ? e.s : "",
     a: String(e.a ?? "").slice(0, 24),
     n: String(e.n ?? "").slice(0, 280),
-    w: e.w ? 1 : 0,
+    w: String(e.w ?? "").slice(0, 80),
   }
 }
 
-function apply(doc: ReturnType<typeof blank>, op: any) {
+function apply(doc: Doc, op: any) {
   switch (op.t) {
     case "put": { const e = cleanEntry(op.e); if (e) doc.entries[e.id] = e; break }
     case "del": if (ID.test(op.id)) delete doc.entries[op.id]; break
     case "start": { const s = int(op.start, 1.7e12, 4e12); if (s && !doc.timer) doc.timer = { start: s, end: 0 }; break }
-    // The rest only touch the timer they were made for, so a late offline save can't stop a newer one.
+    // These only touch the timer they were made for, so a late offline save can't stop a newer one.
     case "stop": if (doc.timer?.start === op.start) doc.timer.end = int(op.end, 0, 4e12) ?? 0; break
     case "clear": if (doc.timer?.start === op.start) doc.timer = null; break
     case "goals": {
       const g = Array.isArray(op.goals) && op.goals.length === 12 ? op.goals.map((x: unknown) => int(x, 0, 960)) : null
       if (g && g.every((x: number | null) => x !== null)) doc.goals = g as number[]
       doc.target = int(op.target, 1, 8760) ?? doc.target
+      break
     }
+    case "share": doc.share = { now: !!op.share?.now, today: !!op.share?.today, tree: !!op.share?.tree }; break
+    case "drop": if (ID.test(op.id)) delete doc.inbox[op.id]; break
+    case "seen": if (own(doc.waves, String(op.from))) delete doc.waves[op.from]
   }
 }
 
-async function update(s: ReturnType<typeof store>, person: string, ops: any[]) {
-  for (let i = 0; i < 8; i++) {
-    const cur = await s.getWithMetadata(person, { type: "json" })
-    const doc = { ...blank(), ...(cur?.data ?? {}) }
-    for (const op of ops) apply(doc, op)
-    const { modified } = await s.setJSON(person, doc, cur ? { onlyIfMatch: cur.etag } : { onlyIfNew: true })
-    if (modified) return
-    await new Promise(r => setTimeout(r, 40 + Math.random() * 120 * (i + 1)))
-  }
-  throw new Error("could not save " + person)
+// Things that land in a friend's document. Both people have to be friends.
+async function toFriend(s: Store, me: string, name: string, op: any) {
+  const to = toId(op.to)
+  if (!to) return
+  await edit(s, to, d => {
+    if (!own(d.friends, me)) return
+    if (op.t === "wave" && DAY.test(op.d)) d.waves[me] = op.d
+    if (op.t === "invite" && ID.test(op.id) && Array.isArray(op.parts) && Object.keys(d.inbox).length < 40) {
+      const parts = op.parts.slice(0, 3).map((x: any) => cleanEntry({ ...x, id: "part" })).filter(Boolean)
+        .map((x: any) => ({ d: x.d, m: x.m, s: x.s }))
+      if (parts.length) d.inbox[op.id] = { id: op.id, from: me, name, parts, a: String(op.a ?? "").slice(0, 24) }
+    }
+  })
 }
 
-async function read(s: ReturnType<typeof store>) {
-  const got = await Promise.all(PEOPLE.map(p => s.getWithMetadata(p, { type: "json" })))
-  return {
-    v: got.map(g => g?.etag ?? "-").join("|"),
-    docs: Object.fromEntries(PEOPLE.map((p, i) => [p, { ...blank(), ...(got[i]?.data ?? {}) }])),
+// Everything a friend can see. No hours, goals, notes or calendar, and only what that person switched on.
+function friendCard(id: string, d: Doc, me: string, day: string) {
+  const out: any = { id, name: d.name, waved: d.waves[me] === day }
+  if (d.share.now && d.timer && !d.timer.end) out.now = true
+  if (d.share.today && Object.values(d.entries).some(e => e.d === day)) out.today = true
+  if (d.share.tree) {
+    const wk: Record<number, number> = {}, year = day < "2028" ? "2027" : day.slice(0, 4)
+    for (const e of Object.values(d.entries)) if (e.d.startsWith(year)) {
+      const n = Math.floor((Date.parse(e.d) / 864e5 + 4) / 7)
+      wk[n] = (wk[n] || 0) + e.m
+    }
+    // Scaled to fill the picture, so it never shows how close anyone is to their target.
+    const all = Object.values(wk).reduce((a, b) => a + b, 0)
+    let sum = 0
+    out.rings = Object.keys(wk).map(Number).sort((a, b) => a - b).map(n => Math.round(Math.sqrt((sum += wk[n]) / all) * 100) / 100)
+  }
+  return out
+}
+
+async function state(s: Store, id: string, day: string) {
+  const doc = await load(s, id)
+  if (!doc) throw new Oops("signed out", 401)
+  const friends = (await Promise.all(Object.keys(doc.friends).map(async f => {
+    const d = await load(s, f)
+    return d && own(d.friends, id) ? friendCard(f, d, id, day) : null
+  }))).filter(Boolean)
+  const list = (o: Record<string, string>) => Object.entries(o).map(([k, name]) => ({ id: k, name }))
+  const { entries, goals, target, timer, share, inbox, waves, name } = doc
+  const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut) }
+  return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
+}
+
+async function newToken(s: Store, id: string) {
+  const secret = randomBytes(24).toString("hex")
+  await update(s, "a/" + id, null, a => { a.tokens = [...(a.tokens ?? []), sha(secret)].slice(-12); a.fails = 0; a.until = 0 })
+  return id + "." + secret
+}
+
+async function signup(s: Store, body: any) {
+  const name = tidy(body.name), id = toId(name), pin = checkPin(body.pin)
+  if (id.length < 2 || name.length > 24) throw new Oops("Pick a name with 2 to 24 letters or numbers.")
+  const salt = randomBytes(12).toString("hex")
+  const { modified } = await s.setJSON("a/" + id, { salt, hash: hashPin(pin, salt), tokens: [], fails: 0, until: 0 }, { onlyIfNew: true })
+  if (!modified) throw new Oops("That name is taken. Try another, or sign in if it's yours.", 409)
+  // Version 1 kept Emily's and Erin's hours under their bare names. Carry those over.
+  const old: any = ["emily", "erin"].includes(id) ? await s.get(id, { type: "json" }) : null
+  const keep = old ? { entries: old.entries ?? {}, goals: old.goals ?? null, target: old.target ?? 1000, timer: old.timer ?? null } : {}
+  await update(s, "u/" + id, blank, d => { Object.assign(d, keep, { name }) })
+  if (old) await s.delete(id)
+  return id
+}
+
+async function login(s: Store, body: any) {
+  const id = toId(body.name), bad = new Oops("That name and PIN don't match.", 403)
+  const a: any = id ? await s.get("a/" + id, { type: "json" }) : null
+  if (!a) throw bad
+  if (a.until > Date.now()) throw new Oops("Too many tries. Wait 10 minutes and try again.", 429)
+  if (same(hashPin(String(body.pin ?? "").slice(0, 60), a.salt), a.hash)) return id
+  await update(s, "a/" + id, null, x => { x.fails = (x.fails || 0) + 1; if (x.fails >= 8) { x.fails = 0; x.until = Date.now() + 6e5 } })
+  throw bad
+}
+
+async function who(s: Store, req: Request) {
+  const [id, secret] = (req.headers.get("x-hours-token") ?? "").split(".")
+  if (!id || !secret || toId(id) !== id) throw new Oops("signed out", 401)
+  const a: any = await s.get("a/" + id, { type: "json" })
+  if (!a?.tokens?.includes(sha(secret))) throw new Oops("signed out", 401)
+  return { id, secret }
+}
+
+async function unfriend(s: Store, a: string, b: string) {
+  for (const [x, y] of [[a, b], [b, a]]) await edit(s, x, d => {
+    delete d.friends[y]; delete d.reqIn[y]; delete d.reqOut[y]; delete d.waves[y]
+    for (const i of Object.values(d.inbox)) if (i.from === y) delete d.inbox[i.id]
+  })
+}
+async function befriend(s: Store, a: string, b: string) {
+  for (const [x, y] of [[b, a], [a, b]]) await edit(s, x, d => { d.friends[y] = 1; delete d.reqIn[y]; delete d.reqOut[y] })
+}
+
+async function act(s: Store, id: string, secret: string, body: any) {
+  const me = await load(s, id)
+  if (!me) throw new Oops("signed out", 401)
+  const other = toId(body.who)
+  switch (body.action) {
+    case "add": {
+      if (other === id) throw new Oops("That's you. Add someone else's name.")
+      const them = other ? await load(s, other) : null
+      if (!them) throw new Oops("No one here goes by that name. Check the spelling with them.", 404)
+      if (own(me.friends, other)) throw new Oops(`You and ${them.name} are already friends.`)
+      if (own(me.reqIn, other)) return befriend(s, id, other)
+      await edit(s, other, d => { d.reqIn[id] = me.name })
+      await edit(s, id, d => { d.reqOut[other] = them.name })
+      return
+    }
+    case "accept": if (own(me.reqIn, other)) await befriend(s, id, other); return
+    case "remove": if (other) await unfriend(s, id, other); return
+    case "pin": {
+      const pin = checkPin(body.pin), salt = randomBytes(12).toString("hex")
+      await update(s, "a/" + id, null, a => { a.salt = salt; a.hash = hashPin(pin, salt); a.tokens = [sha(secret)] })
+      return
+    }
+    case "logout": await update(s, "a/" + id, null, a => { a.tokens = a.tokens.filter((t: string) => t !== sha(secret)) }); return
+    case "delete":
+      for (const f of new Set([...Object.keys(me.friends), ...Object.keys(me.reqIn), ...Object.keys(me.reqOut)])) await unfriend(s, id, f)
+      await s.delete("u/" + id); await s.delete("a/" + id); return
+    default: throw new Oops("bad request")
   }
 }
 
 export default async (req: Request) => {
-  // Optional shared passcode: set HOURS_KEY in Netlify env vars to require it.
-  const need = Netlify.env.get("HOURS_KEY")
-  if (need && req.headers.get("x-hours-key") !== need) return json({ error: "locked" }, 401)
-  const s = store()
+  const s = store(), url = new URL(req.url)
   try {
-    if (req.method === "GET") {
-      const out = await read(s)
-      return json(new URL(req.url).searchParams.get("v") === out.v ? { same: true } : out)
+    if (req.method !== "GET" && req.method !== "POST") throw new Oops("method not allowed", 405)
+    const body: any = req.method === "POST" ? await req.json().catch(() => null) : {}
+    if (!body) throw new Oops("bad request")
+    const q = String(body.d ?? url.searchParams.get("d") ?? ""), day = DAY.test(q) ? q : new Date().toISOString().slice(0, 10)
+
+    if (body.action === "signup" || body.action === "login") {
+      const id = await (body.action === "signup" ? signup : login)(s, body)
+      return json({ token: await newToken(s, id), ...(await state(s, id, day)) })
     }
-    if (req.method === "POST") {
-      const body = await req.json().catch(() => null)
-      if (!Array.isArray(body?.ops) || body.ops.length > 500) return json({ error: "bad request" }, 400)
-      for (const p of PEOPLE) {
-        const ops = body.ops.filter((o: any) => o?.p === p)
-        if (ops.length) await update(s, p, ops)
-      }
-      return json(await read(s))
+    const { id, secret } = await who(s, req)
+    if (body.action) {
+      await act(s, id, secret, body)
+      return json(body.action === "logout" || body.action === "delete" ? { ok: true } : await state(s, id, day))
     }
-    return json({ error: "method not allowed" }, 405)
+    if (Array.isArray(body.ops) && body.ops.length <= 500) {
+      const mine = body.ops.filter((o: any) => o && o.t !== "invite" && o.t !== "wave")
+      if (mine.length) await edit(s, id, d => { for (const o of mine) apply(d, o) })
+      const out = body.ops.filter((o: any) => o?.t === "invite" || o?.t === "wave").slice(0, 40)
+      if (out.length) { const me = await load(s, id); for (const o of out) await toFriend(s, id, me?.name ?? id, o) }
+    } else if (req.method === "POST") throw new Oops("bad request")
+    const st = await state(s, id, day)
+    return json(url.searchParams.get("v") === st.v ? { same: true } : st)
   } catch (e) {
+    if (e instanceof Oops) return json({ error: e.message }, e.status)
     console.error(e)
-    return json({ error: "storage error" }, 500)
+    return json({ error: "Something went wrong saving that. Try again in a minute." }, 500)
   }
 }
 

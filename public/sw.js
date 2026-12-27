@@ -1,5 +1,5 @@
 // Lets the app open with no signal. Always tries the network first, so updates show up right away.
-const CACHE = "thousand-hours-1"
+const CACHE = "thousand-hours-2"
 const SHELL = ["/", "/fonts/national-park.woff2", "/manifest.webmanifest", "/icon-192.png"]
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting() })
 self.addEventListener("activate", e => e.waitUntil(
