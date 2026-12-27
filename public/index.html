@@ -73,11 +73,9 @@ main.fit footer{margin-top:auto;padding-top:8px}
 .two-up{display:grid;grid-template-columns:1fr 1fr;gap:20px;border-top:1px solid var(--line)}
 .cell{text-align:left;padding:12px 0;min-height:44px}
 .cell small{display:block;font-size:14px;color:var(--mute)}
-.ln{display:flex;align-items:center;gap:9px;width:100%;text-align:left;min-height:46px;padding:8px 0;border-top:1px solid var(--line)}
 .bar{height:3px;border-radius:2px;background:var(--line);margin-top:8px}
 .bar b{display:block;height:100%;background:var(--accent);border-radius:2px}
 .bar b.ok{background:var(--lite)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
 .warnbox{border:1px solid var(--edge);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 
 /* calendar */
@@ -217,7 +215,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.2', YEAR=2027
+const VERSION='v3.3', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -388,7 +386,7 @@ function pageToday(){
   ${T&&!T.end&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Stop, then fix the time.</p>`:''}
   <button class="btn go ${T?'stop':''}" data-act="${T?'stop':'start'}">${T?(T.end?'Save your time':'Stop'):'Start time outside'}</button>
   <button class="link add" data-act="manual">Add time without the timer</button>
-  ${notes()}${progress(me)}${friendLine()}${foot()}`
+  ${notes()}${progress(me)}${foot()}`
 }
 // The year as fine rings inside the goal ring: one per week, spaced by hours, closing in on the edge at the target
 function yearRings(){
@@ -401,11 +399,6 @@ function progress(p){
   return `<div class="two-up">${cell('cal','This week',`${fmt(w.done)} of ${fmt(w.goal)}`,w.done,w.goal,w.hit)}${cell('stats',YEAR+'',until>0?`Starts in ${until} day${until>1?'s':''}`:`${hrs(tot)} of ${view[p].target.toLocaleString('en-US')} h`,tot,tg,tot>=tg)}</div>`}
 const names=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1)
 const status=f=>f.now?'Outside right now':f.today?'Got outside today':'Nothing new yet today'
-// One line on the home page however many friends there are
-function friendLine(){
-  const F=base.friends;if(!F.length)return ''
-  const nm=a=>a.length>3?a.length+' friends':names(a.map(f=>esc(f.name))),now=F.filter(f=>f.now),out=F.filter(f=>f.today&&!f.now)
-  return `<button class="ln" data-act="tab" data-k="friends">${now.length?`<i class="dot"></i><span>${nm(now)} ${now.length>1?'are':'is'} outside right now</span>`:out.length?`<span>${nm(out)} got outside today</span>`:'<span class="mute">Nothing new from friends yet today</span>'}</button>`}
 const weekDots=f=>f.week?`<div class="wkd" role="img" aria-label="Out ${f.week.filter(Boolean).length} days this week">${[...'SMTWTFS'].map((l,i)=>`<i class="${f.week[i]?'y':i>=f.week.length?'f':''}">${l}</i>`).join('')}</div>`:''
 // Little cards on the home page: friend requests, waves, and "we were outside together"
 function notes(){
