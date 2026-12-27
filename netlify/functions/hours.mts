@@ -17,6 +17,7 @@ const blank = () => ({
   name: "", entries: {} as Record<string, any>, goals: null as number[] | null, target: 1000, timer: null as any,
   share: { ...DEFAULTS_SHARE }, friends: {} as Record<string, number>, reqIn: {} as Record<string, string>,
   reqOut: {} as Record<string, string>, inbox: {} as Record<string, any>, waves: {} as Record<string, string>,
+  look: {} as { pal?: string; mode?: string },
 })
 type Doc = ReturnType<typeof blank>
 
@@ -83,6 +84,7 @@ function apply(doc: Doc, op: any) {
       break
     }
     case "share": doc.share = { now: !!op.share?.now, today: !!op.share?.today, week: !!op.share?.week, tree: !!op.share?.tree }; break
+    case "look": if (/^[a-z]{2,20}$/.test(op.look?.pal) && ["dark", "light", "auto"].includes(op.look?.mode)) doc.look = { pal: op.look.pal, mode: op.look.mode }; break
     case "drop": if (ID.test(op.id)) delete doc.inbox[op.id]; break
     case "seen": if (own(doc.waves, String(op.from))) delete doc.waves[op.from]
   }
@@ -142,8 +144,8 @@ async function state(s: Store, id: string, day: string) {
     return d && own(d.friends, id) ? friendCard(f, d, id, day) : null
   }))).filter(Boolean)
   const list = (o: Record<string, string>) => Object.entries(o).filter(([k]) => !own(doc!.friends, k)).map(([k, name]) => ({ id: k, name }))
-  const { entries, goals, target, timer, share, inbox, waves, name } = doc
-  const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut) }
+  const { entries, goals, target, timer, share, inbox, waves, look, name } = doc
+  const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves, look }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut) }
   return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
 }
 
