@@ -215,7 +215,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.4', YEAR=2027
+const VERSION='v3.5', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -564,6 +564,11 @@ const show=h=>{dlg.innerHTML='<div class="sh">'+h+'</div>';if(!dlg.open)dlg.show
 const head=t=>`<div class="hd"><h1 tabindex="-1" autofocus style="outline:0">${t}</h1><button class="x" data-act="close" aria-label="Close">×</button></div>`
 const hm=ms=>{const d=new Date(ms);return p2(d.getHours())+':'+p2(d.getMinutes())}
 const clockT=s=>{if(!s)return'';let[h,m]=s.split(':').map(Number);return (h%12||12)+':'+p2(m)+(h<12?' am':' pm')}
+// An entry remembers who was there by name. Match those to friends; anyone else (say, a removed friend) is kept as is.
+function whoWas(w){
+  const s=String(w||''),all=base.friends.find(f=>f.name===s);if(all)return{ids:[all.id],rest:[]}
+  const ids=[],rest=[];for(const n of s==='1'?[]:s.split(/, | and /).filter(Boolean)){const f=base.friends.find(f=>f.name===n);f?ids.push(f.id):rest.push(n)}
+  return{ids,rest}}
 function form(f){F={m:0,a:'',n:'',d:today(),w:[],...f};drawForm()}
 function drawForm(){
   const fr=base.friends
@@ -573,7 +578,7 @@ function drawForm(){
   ${F.mode==='timer'?`<p class="mute">Started ${nice(ymd(new Date(F.start)),{weekday:'long'})} at ${clockT(hm(F.start))}</p>`:`<label class="fld">Day<input id="fd" type="date" value="${F.d}" min="${YEAR-1}-12-01" max="${today()}"></label>`}
   <div class="chips" role="group" aria-label="What were you doing?">${ACTS.map(a=>`<button data-act="act" data-a="${a}" aria-pressed="${F.a===a}">${a}</button>`).join('')}</div>
   <label class="fld">Note (optional)<input id="fn" maxlength="280" value="${esc(F.n)}" autocomplete="off"></label>
-  ${F.mode==='edit'||!fr.length?'':`<div class="fld">Anyone with you?<div class="chips">${fr.map(f=>`<button data-act="with" data-p="${f.id}" aria-pressed="${F.w.includes(f.id)}">${esc(f.name)}</button>`).join('')}</div><span class="mute small" style="font-weight:550">They'll get a note asking if they want to add this time too.</span></div>`}
+  ${!fr.length?'':`<div class="fld">Anyone with you?<div class="chips">${fr.map(f=>`<button data-act="with" data-p="${f.id}" aria-pressed="${F.w.includes(f.id)}">${esc(f.name)}</button>`).join('')}</div><span class="mute small" style="font-weight:550">${F.mode==='edit'?'Anyone you add gets':"They'll get"} a note asking if they want to add this time too.</span></div>`}
   <button class="btn" data-act="save">Save</button>
   ${F.mode==='timer'?`<button class="btn quiet" data-act="keep">Keep the timer going</button><button class="btn warn" data-act="toss">Throw this one away</button>`:F.mode==='edit'?`<button class="btn warn" data-act="del">Delete</button>`:''}`)}
 function readForm(){
@@ -590,7 +595,7 @@ function save(){
   readForm()
   if(!F.m)return toast('Add at least a minute first.')
   const ops=[],put=(p,e)=>ops.push({t:'put',e}),id=F.id||uid(),pals=F.w.map(i=>base.friends.find(f=>f.id===i)).filter(Boolean),wn=names(pals.map(f=>f.name))
-  const invite=parts=>pals.forEach(f=>ops.push({t:'invite',to:f.id,id:id+'-'+f.id.slice(0,20),parts,a:F.a}))
+  const invite=(parts,to=pals)=>to.forEach(f=>ops.push({t:'invite',to:f.id,id:id.slice(-39)+'-'+f.id.slice(0,20),parts,a:F.a}))
   const before={d:mins(me,F.d)>=goalFor(me,F.d),w:week(me,weekStart(F.d)).hit}
   if(F.mode==='timer'){                    // split at midnight so each day gets its own share
     let at=F.start,left=F.m,k=0;const parts=[]
@@ -604,8 +609,13 @@ function save(){
     if(F.d>today())return toast("That day hasn't happened yet.")
     const day=mins(me,F.d)-(F.old&&F.old.d===F.d?F.old.m:0)
     if(day+F.m>1440)return toast('That adds up to more than 24 hours in one day.')
-    const e={d:F.d,m:F.m,s:F.old&&F.old.d===F.d?F.old.s:'',a:F.a,n:F.n,w:F.old?F.old.w:wn}
-    put(me,{...e,id});if(!F.old)invite([{d:e.d,m:e.m,s:''}])
+    const e={d:F.d,m:F.m,s:F.old&&F.old.d===F.d?F.old.s:'',a:F.a,n:F.n,w:wn}
+    let added=pals
+    if(F.old){                             // only people who weren't already on it get a note
+      const was=whoWas(F.old.w);added=pals.filter(f=>!was.ids.includes(f.id))
+      e.w=!added.length&&pals.length===was.ids.length?F.old.w:names([...was.rest,...pals.map(f=>f.name)])
+    }
+    put(me,{...e,id});invite([{d:e.d,m:e.m,s:e.s}],added)
   }
   const d=F.d,m=F.m;close();send(...ops)
   const nowW=week(me,weekStart(d)).hit,nowD=mins(me,d)>=goalFor(me,d)
@@ -655,7 +665,7 @@ const A={
   toss:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to throw it away';return}const s=F.start;close();send({t:'clear',start:s})},
   manual:()=>form({mode:'add'}),
   addday:b=>form({mode:'add',d:b.dataset.d}),
-  edit:b=>{const e=view[me].entries[b.dataset.id];if(e)form({mode:'edit',id:e.id,m:e.m,a:e.a,n:e.n,d:e.d,old:e})},
+  edit:b=>{const e=view[me].entries[b.dataset.id];if(e)form({mode:'edit',id:e.id,m:e.m,a:e.a,n:e.n,d:e.d,w:whoWas(e.w).ids,old:e})},
   del:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}const id=F.id;close();send({t:'del',id});toast('Deleted.')},
   save, close,
   dur:b=>{readForm();F.m=Math.max(0,Math.min(1440,F.m+ +b.dataset.n));setDur()},
