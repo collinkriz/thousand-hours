@@ -9,6 +9,8 @@ A tracker for spending 1,000 hours outside in 2027. One page (`public/index.html
   "outside right now", "got outside today", which days they got out this week, and a tree picture, each with its own switch. See `friendCard()`.
 - **Outside together:** tagging a friend sends them a note; nothing is added to their time unless they accept it.
 - **Goals** default to the monthly plan (1 to 5 hours a day, 1,007 hours total) and can be changed per account.
+- **Steps (optional):** web apps can't read Apple Health, so an iPhone Shortcut posts the day's total to
+  `/api/steps/<id>.<key>` as `{"steps": 8432}`. The key can only add steps. Steps are private and never affect goals.
 - **Look:** five palettes, each dark or light, saved to the account. Colors live in `PALETTES`; the CSS only uses roles.
 - **Offline:** changes are queued on the phone, per account, and sent when there's signal.
 - The footer's "Last updated" time is stamped by the build command in `netlify.toml`.

@@ -171,6 +171,9 @@ summary:after{content:"";width:9px;height:9px;border:solid var(--mute);border-wi
 .sum{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .num{width:96px;height:46px;text-align:center;font-weight:600;font-size:18px}
 
+.how{margin:0;padding-left:22px;display:grid;gap:12px}
+.how .addf{margin-top:8px}
+
 /* sheets */
 dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-width:560px;margin:auto auto 0;border-radius:18px 18px 0 0;max-height:92dvh;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
 dialog[open]{animation:up .22s ease-out}
@@ -215,7 +218,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.5', YEAR=2027
+const VERSION='v3.6', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -251,7 +254,7 @@ const DAYS=dayNo(LAST)+1
 const weekStart=d=>add(d,-D(d).getDay())
 
 // ---------- data: server copy + a queue of unsent changes, replayed on top ----------
-const blank=()=>({entries:{},goals:null,target:1000,timer:null,share:{now:true,today:true,week:false,tree:false},inbox:{},waves:{},look:{}})
+const blank=()=>({entries:{},goals:null,target:1000,timer:null,share:{now:true,today:true,week:false,tree:false},inbox:{},waves:{},look:{},steps:{},stepKey:'',stepsAt:0,tz:''})
 const noBase=()=>({v:'',doc:{},friends:[],reqIn:[],reqOut:[]})
 let auth=ls.get('auth',null), me=null, base=noBase(), queue=[], view={}
 let tab='today', month=null, online=true, syncing=false, C={}, mode='signup', formErr='', busy=false
@@ -269,6 +272,7 @@ function apply(doc,o){
   else if(o.t==='goals'){doc.goals=o.goals;doc.target=o.target}
   else if(o.t==='share')doc.share=o.share
   else if(o.t==='look')doc.look=o.look
+  else if(o.t==='tz')doc.tz=o.tz
   else if(o.t==='drop')delete doc.inbox[o.id]
   else if(o.t==='seen')delete doc.waves[o.from]
 }
@@ -297,7 +301,7 @@ async function sync(){
     const j=n?await call('',{ops:queue.slice(0,n)}):await call('?d='+today()+'&v='+encodeURIComponent(base.v))
     if(auth!==as)return
     online=true
-    if(!j.same){base=j;queue=queue.slice(n);saveBase();saveQueue();replay();changed=true}
+    if(!j.same){base=j;queue=queue.slice(n);saveBase();saveQueue();replay();changed=true;checkZone()}
   }catch(e){
     if(auth!==as)return
     if(e.status===401){leave(false,'Sign in again to keep going. Nothing on this phone was lost.');return}
@@ -306,6 +310,9 @@ async function sync(){
   if(changed||was!==online)render()
   if(online&&queue.length)sync()
 }
+// Steps arrive from an iPhone Shortcut, so the server has to know which day it is where this phone is.
+const zone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return''}}
+function checkZone(){const z=zone(),m=view.me;if(m.stepKey&&z&&z!==m.tz&&!queue.some(o=>o.t==='tz'))queue.push({t:'tz',tz:z}),saveQueue(),replay()}
 // Friend and account actions need a connection and answer right away.
 async function ask(body,ok){
   if(busy)return;busy=true;const as=auth
@@ -382,7 +389,7 @@ function pageToday(){
     <circle r="114" fill="none" stroke="var(--line)" stroke-width="5"/>${yearRings()}
     <circle id="arc" r="114" fill="none" stroke="${frac>=1?'var(--lite)':'var(--accent)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-frac)}" transform="rotate(-90)" opacity="${frac>0?1:0}"/></svg>
     <div class="read">${T?`<div class="clock" id="clock" role="timer"></div><p class="sub">Since ${clockT(hm(T.start))}</p>`
-    :`<p class="now">${fmt(m)}</p><p class="sub">${m>=g&&m?`Goal of ${fmt(g)} met`:`of ${fmt(g)} today`}</p>`}</div></div></div>
+    :`<p class="now">${fmt(m)}</p><p class="sub">${m>=g&&m?`Goal of ${fmt(g)} met`:`of ${fmt(g)} today`}</p>`}${stepLine(t)?`<p class="sub">${stepLine(t)}</p>`:''}</div></div></div>
   ${T&&!T.end&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Stop, then fix the time.</p>`:''}
   <button class="btn go ${T?'stop':''}" data-act="${T?'stop':'start'}">${T?(T.end?'Save your time':'Stop'):'Start time outside'}</button>
   <button class="link add" data-act="manual">Add time without the timer</button>
@@ -392,6 +399,7 @@ function pageToday(){
 function yearRings(){
   const T=Math.max(view[me].target*60,1);let sum=0
   return weeksOf(me).filter(w=>w.done>0).map(w=>{sum+=w.done;const r=74+32*Math.min(1,sum/T);return `<path d="${ringPath(r)}" fill="none" stroke="${w.hit?'var(--lite)':'var(--pop)'}" stroke-width=".55"/>`}).join('')}
+const stepLine=d=>{const n=view.me.steps[d];return n===undefined?'':n.toLocaleString('en-US')+(n===1?' step':' steps')}
 function progress(p){
   const w=week(p,weekStart(today())),tg=view[p].target*60,tot=total(p),pc=(a,b)=>Math.min(100,a/Math.max(1,b)*100)
   const until=dayNo(FIRST)-dayNo(today())
@@ -480,9 +488,14 @@ function pageStats(){
   <section><h2>Month by month</h2><p class="mute small">Bars are hours outside. The line across is the goal.</p><svg class="chart" viewBox="0 0 ${W} 172" role="img" aria-label="Hours by month. Same numbers in the table below.">${grid.join('')}<path d="M26 150H338" stroke="var(--edge)"/>${bars}</svg><p class="ro" id="mbarro">Tap a month for its numbers.</p>
   <details><summary>Show as a table</summary><table><tr><th>Month</th><th>Outside</th><th>Goal</th></tr>${mm.map((x,i)=>`<tr><td>${MN[i]}</td><td>${fmt(x.done)}</td><td>${fmt(x.goal)}</td></tr>`).join('')}</table></details></section>
   <section><h2>Average by day of the week</h2>${tot?DN.map((d,i)=>hb(d,wa[i],wm)).join(''):`<p class="mute">Shows up once there's some time logged in ${YEAR}.</p>`}</section>
-  <section><h2>What you did out there</h2>${al.length?al.map(([a,m])=>hb(a,m,am)).join(''):'<p class="mute">Tag your time as a walk, porch time, a hike and so on, and it adds up here.</p>'}</section>
+  ${stepWeek()}<section><h2>What you did out there</h2>${al.length?al.map(([a,m])=>hb(a,m,am)).join(''):'<p class="mute">Tag your time as a walk, porch time, a hike and so on, and it adds up here.</p>'}</section>
   <section><h2>Trail patches</h2><div class="patches">${patches(p,tot,wk,big).map(([l,g,ok])=>`<div class="patch ${ok?'':'no'}">${patch(g,ok)}${l}</div>`).join('')}</div></section>`
 }
+// Steps sit next to outdoor time, with no goal and no effect on it
+function stepWeek(){
+  if(!Object.keys(view.me.steps).length)return''
+  const ds=[0,1,2,3,4,5,6].map(i=>add(today(),-i))
+  return `<section><h2>Steps alongside</h2><p class="mute small">The last 7 days, just for interest. Steps don't count toward anything.</p><table><tr><th>Day</th><th>Outside</th><th>Steps</th></tr>${ds.map((d,i)=>`<tr><td>${i?nice(d,{weekday:'long'}):'Today'}</td><td>${fmt(mins(me,d))}</td><td>${view.me.steps[d]?.toLocaleString('en-US')??'–'}</td></tr>`).join('')}</table></section>`}
 const niceStep=v=>[5,10,20,25,50,100,200].find(s=>v/s<=4)||400
 function patches(p,tot,wk,big){
   let run=0,wr=0;for(const w of wk){run=w.hit?run+1:0;wr=Math.max(wr,run)}
@@ -509,6 +522,24 @@ function scrub(ev){
   $('#hair').setAttribute('d',`M${LC.X(i)} 8V170`)
   $('#linero').innerHTML=`<b>${nice(add(FIRST,i-1),{month:'long',day:'numeric'})}</b><br>Plan ${hrs(LC.plan[i])} h`+(i<=LC.n?`, you <b>${hrs(LC.ser[me][i])} h</b>`:'')}
 
+const stepLink=()=>location.origin+'/api/steps/'+auth.id+'.'+view.me.stepKey
+function stepSettings(){
+  const m=view.me
+  if(!m.stepKey)return `<section class="stack"><h2>Steps from Apple Health</h2><p class="mute">See your steps next to your time outside. It takes about five minutes to set up on an iPhone. Only you see them, and they don't count toward your goals.</p><button class="btn quiet" data-act="stepson">Set up steps</button></section>`
+  const at=m.stepsAt?new Date(m.stepsAt):null
+  return `<section class="stack"><h2>Steps from Apple Health</h2>
+  <p>${at?`Last updated ${ymd(at)===today()?'today':nice(ymd(at),{month:'long',day:'numeric'})} at ${clockT(hm(at))}.`:'Waiting for your first step count. Follow the steps below.'}</p>
+  ${at?'<a class="btn quiet" style="text-decoration:none" href="shortcuts://run-shortcut?name=Outside%20Steps">Update steps now</a>':''}
+  <details id="stephow"${opened.stephow??!at?' open':''}><summary>How to set it up</summary><ol class="how">
+    <li>Copy your private link.<div class="addf"><input class="txt" id="steplink" readonly value="${esc(stepLink())}" aria-label="Your private steps link"><button class="mini" data-act="copysteps">Copy</button></div></li>
+    <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut <b>Outside Steps</b>.</li>
+    <li>Add <b>Find Health Samples</b>. Set Type to <b>Steps</b> and Start Date to <b>is today</b>. If you wear an Apple Watch, also add the filter <b>Source is</b> your watch, or steps can count twice.</li>
+    <li>Add <b>Calculate Statistics</b> and set it to <b>Sum</b> of the Health Samples.</li>
+    <li>Add <b>Get Contents of URL</b> and paste your link. Open its options, set Method to <b>POST</b> and Request Body to <b>JSON</b>, then add a Text field named <b>steps</b> with the Sum as its value.</li>
+    <li>Run it once and allow Health access. Your steps show up here within a minute.</li>
+    <li>To keep it updated, go to <b>Automation</b>, tap <b>+</b>, choose <b>App</b>, and pick one you open often, like Messages. Choose <b>Is Opened</b> and <b>Run Immediately</b>, then pick Outside Steps.</li></ol>
+    <p class="mute small">Your link can only add steps to your account. Keep it to yourself, and use a different one for each person.</p></details>
+  <button class="btn warn" data-act="stepsoff">Turn off steps</button></section>`}
 function pageSettings(){
   const g=view[me].goals||DEFAULTS,dm=i=>new Date(YEAR,i+1,0).getDate(),sum=g.reduce((a,x,i)=>a+x*dm(i),0),l=lookNow(),m=modeOf(l)
   return `<h1>Settings</h1>
@@ -519,6 +550,7 @@ function pageSettings(){
   <p class="mute" style="margin-top:8px">Your months add up to <b>${hrs(sum)} hours</b>${sum>=view[me].target*60?', enough to get there.':`, which is ${hrs(view[me].target*60-sum)} short of your goal.`}</p>
   <details id="months"${opened.months?' open':''}><summary>Daily goal for each month</summary>${g.map((x,i)=>`<div class="gr"><span>${MN[i]}</span><div class="step"><button data-act="goal" data-i="${i}" data-n="-15" aria-label="Less in ${MN[i]}">−</button><output>${fmt(x)}</output><button data-act="goal" data-i="${i}" data-n="15" aria-label="More in ${MN[i]}">+</button></div><span>${hrs(x*dm(i))} h</span></div>`).join('')}
   <button class="btn quiet" style="margin-top:12px" data-act="reset">Reset to the original plan</button></details></section>
+  ${stepSettings()}
   <section class="stack"><h2>Account</h2><p>Signed in as <b>${esc(auth.name)}</b>. Friends add you by that name.</p>
   <div class="addf"><input class="txt" id="newpin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="New PIN" aria-label="New PIN"><button class="mini" data-act="setpin">Change PIN</button></div>
   <button class="btn quiet" data-act="csv">Download my time (CSV)</button>
@@ -587,7 +619,7 @@ function readForm(){
   F.n=$('#fn').value.trim();if($('#fd')?.value)F.d=$('#fd').value}
 function daySheet(d){
   const es=Object.values(view[me].entries).filter(e=>e.d===d).sort((a,b)=>(a.s||'~')<(b.s||'~')?-1:1),mine=true,g=goalFor(me,d),m=mins(me,d)
-  show(head(nice(d))+`<p><b style="font-size:24px">${fmt(m)}</b> <span class="mute">of ${fmt(g)}</span></p>`+
+  show(head(nice(d))+`<p><b style="font-size:24px">${fmt(m)}</b> <span class="mute">of ${fmt(g)}</span></p>${stepLine(d)?`<p class="mute" style="margin-top:-10px">${stepLine(d)}</p>`:''}`+
   (es.length?es.map(e=>`<${mine?'button data-act="edit" data-id="'+esc(e.id)+'"':'div'} class="ent"><span>${esc(e.a||'Outside')}${e.w?(String(e.w)==='1'?' together':' with '+esc(e.w)):''}<small>${[clockT(e.s),esc(e.n)].filter(Boolean).join(', ')}</small></span><b>${fmt(e.m)}</b></${mine?'button':'div'}>`).join(''):'<p class="mute">No time logged.</p>')+
   (mine?`<button class="btn" data-act="addday" data-d="${d}">Add time</button>`:''))}
 
@@ -653,6 +685,9 @@ const A={
     send(...i.parts.map((x,k)=>({t:'put',e:{id:i.id.slice(0,50)+'-t'+k,d:x.d,m:x.m,s:x.s,a:i.a,n:'',w:i.name}})),{t:'drop',id:i.id});toast('Added to your time.')},
   share:b=>send({t:'share',share:{...view.me.share,[b.dataset.k]:!view.me.share[b.dataset.k]}}),
   setpin:()=>{const v=$('#newpin').value;if(v.length<4)return toast('Use a PIN with at least 4 digits.');ask({action:'pin',pin:v},'PIN changed. Other phones will need to sign in again.')},
+  stepson:()=>ask({action:'stepson',tz:zone()}),
+  stepsoff:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='This removes your saved steps. Tap again to turn off';return}ask({action:'stepsoff'},'Steps are off.')},
+  copysteps:async()=>{try{await navigator.clipboard.writeText(stepLink());toast('Link copied.')}catch{$('#steplink').select();toast('Press and hold the link to copy it.')}},
   logout:async b=>{if(queue.length&&!b.dataset.sure){b.dataset.sure=1;b.textContent="Some time hasn't sent yet. Sign out anyway";return}
     const keep=queue.length;call('',{action:'logout'}).catch(()=>{});leave(!keep)},
   wipe:async b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='This erases all your time for good. Tap again to delete';return}

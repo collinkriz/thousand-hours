@@ -18,6 +18,8 @@ const blank = () => ({
   share: { ...DEFAULTS_SHARE }, friends: {} as Record<string, number>, reqIn: {} as Record<string, string>,
   reqOut: {} as Record<string, string>, inbox: {} as Record<string, any>, waves: {} as Record<string, string>,
   look: {} as { pal?: string; mode?: string },
+  // Daily step counts sent by an iPhone Shortcut. stepKey only allows adding steps, nothing else.
+  steps: {} as Record<string, number>, stepKey: "", stepsAt: 0, tz: "",
 })
 type Doc = ReturnType<typeof blank>
 
@@ -35,6 +37,17 @@ const checkPin = (pin: unknown) => {
   const p = String(pin ?? "")
   if (p.length < 4 || p.length > 60) throw new Oops("Use a PIN with at least 4 digits.")
   return p
+}
+
+const dayIn = (tz: string) => {
+  try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "America/Detroit", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()) }
+  catch { return "" }
+}
+// Shortcuts may send 8432, "8,432", "8432.5 count" or one number per line. Returns null if there's no number at all.
+function readSteps(v: unknown): number | null {
+  const nums = (Array.isArray(v) ? v : String(v ?? "").split("\n"))
+    .map(x => String(x).replace(/,/g, "").match(/^\s*(\d+(?:\.\d+)?)/)?.[1]).filter(Boolean).map(Number)
+  return nums.length ? int(nums.reduce((a, b) => a + b, 0), 0, 200000) : null
 }
 
 async function update<T>(s: Store, key: string, make: (() => any) | null, fn: (d: any) => T): Promise<T | undefined> {
@@ -85,6 +98,7 @@ function apply(doc: Doc, op: any) {
     }
     case "share": doc.share = { now: !!op.share?.now, today: !!op.share?.today, week: !!op.share?.week, tree: !!op.share?.tree }; break
     case "look": if (/^[a-z]{2,20}$/.test(op.look?.pal) && ["dark", "light", "auto"].includes(op.look?.mode)) doc.look = { pal: op.look.pal, mode: op.look.mode }; break
+    case "tz": { const z = String(op.tz ?? "").slice(0, 60); if (z && dayIn(z)) doc.tz = z; break }
     case "drop": if (ID.test(op.id)) delete doc.inbox[op.id]; break
     case "seen": if (own(doc.waves, String(op.from))) delete doc.waves[op.from]
   }
@@ -144,8 +158,8 @@ async function state(s: Store, id: string, day: string) {
     return d && own(d.friends, id) ? friendCard(f, d, id, day) : null
   }))).filter(Boolean)
   const list = (o: Record<string, string>) => Object.entries(o).filter(([k]) => !own(doc!.friends, k)).map(([k, name]) => ({ id: k, name }))
-  const { entries, goals, target, timer, share, inbox, waves, look, name } = doc
-  const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves, look }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut) }
+  const { entries, goals, target, timer, share, inbox, waves, look, steps, stepKey, stepsAt, tz, name } = doc
+  const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves, look, steps, stepKey, stepsAt, tz }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut) }
   return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
 }
 
@@ -187,6 +201,20 @@ async function who(s: Store, req: Request) {
   return { id, secret }
 }
 
+async function addSteps(s: Store, req: Request, link: string) {
+  if (req.method !== "POST") throw new Oops("This link is for the iPhone Shortcut. Set its method to POST.", 405)
+  const [id, key] = link.split(".")
+  const d = id && key && toId(id) === id ? await load(s, id) : null
+  if (!d?.stepKey || !same(sha(key), sha(d.stepKey))) throw new Oops("This link isn't active. Copy a new one from Settings.", 403)
+  const text = (await req.text()).slice(0, 20000)
+  let v: any = text
+  try { const j = JSON.parse(text); v = j && typeof j === "object" && !Array.isArray(j) ? j.steps : j } catch {}
+  const n = readSteps(v)
+  if (n === null) throw new Oops("No step number arrived. Check that the steps field holds the Sum, and that Shortcuts may read Steps in Health.")
+  await edit(s, id, x => { if (x.stepKey !== key) return; x.steps[dayIn(x.tz)] = n; x.stepsAt = Date.now() })
+  return { ok: true, steps: n }
+}
+
 async function unfriend(s: Store, a: string, b: string) {
   for (const [x, y] of [[a, b], [b, a]]) await edit(s, x, d => {
     delete d.friends[y]; delete d.reqIn[y]; delete d.reqOut[y]; delete d.waves[y]
@@ -219,6 +247,9 @@ async function act(s: Store, id: string, secret: string, body: any) {
       await update(s, "a/" + id, null, a => { a.salt = salt; a.hash = hashPin(pin, salt); a.tokens = [sha(secret)] })
       return
     }
+    case "stepson":
+      await edit(s, id, d => { d.stepKey ||= randomBytes(12).toString("hex"); apply(d, { t: "tz", tz: body.tz }) }); return
+    case "stepsoff": await edit(s, id, d => { d.stepKey = ""; d.steps = {}; d.stepsAt = 0 }); return
     case "logout": await update(s, "a/" + id, null, a => { a.tokens = a.tokens.filter((t: string) => t !== sha(secret)) }); return
     case "delete":
       for (const f of new Set([...Object.keys(me.friends), ...Object.keys(me.reqIn), ...Object.keys(me.reqOut)])) await unfriend(s, id, f)
@@ -230,6 +261,7 @@ async function act(s: Store, id: string, secret: string, body: any) {
 export default async (req: Request) => {
   const s = store(), url = new URL(req.url)
   try {
+    if (url.pathname.startsWith("/api/steps/")) return json(await addSteps(s, req, url.pathname.slice(11)))
     if (req.method !== "GET" && req.method !== "POST") throw new Oops("method not allowed", 405)
     const body: any = req.method === "POST" ? await req.json().catch(() => null) : {}
     if (!body) throw new Oops("bad request")
@@ -259,4 +291,4 @@ export default async (req: Request) => {
   }
 }
 
-export const config: Config = { path: "/api/hours" }
+export const config: Config = { path: ["/api/hours", "/api/steps/*"] }
