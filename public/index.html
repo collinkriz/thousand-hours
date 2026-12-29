@@ -67,7 +67,6 @@ main.fit footer{margin-top:auto;padding-top:8px}
 .clock i{font-style:normal;display:inline-block;width:.6em;text-align:center}
 .clock i.c{width:.26em}
 .sub{color:var(--mute);font-size:clamp(12px,4.8cqw,15px);margin-top:1cqw}
-.upd{font-size:clamp(11px,4cqw,13px);margin-top:0}
 .go{min-height:56px;background:var(--accent);color:var(--onaccent);font-size:19px;font-weight:650}
 .go.stop{background:var(--ink);color:var(--bg)}
 .add{display:block;margin:2px auto 4px;font-weight:550;color:var(--mute);padding:0 16px}
@@ -222,7 +221,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.9', YEAR=2027
+const VERSION='v3.10', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -393,7 +392,7 @@ function pageToday(){
     <circle r="114" fill="none" stroke="var(--line)" stroke-width="5"/>${yearRings()}
     <circle id="arc" r="114" fill="none" stroke="${frac>=1?'var(--lite)':'var(--accent)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-frac)}" transform="rotate(-90)" opacity="${frac>0?1:0}"/></svg>
     <div class="read">${T?`<div class="clock" id="clock" role="timer"></div><p class="sub">Since ${clockT(hm(T.start))}</p>`
-    :`<p class="now">${fmt(m)}</p><p class="sub">${m>=g&&m?`Goal of ${fmt(g)} met`:`of ${fmt(g)} today`}</p>`}${stepLine(t)?`<p class="sub">${stepLine(t)}</p><p class="sub upd">Updated ${clockT(hm(view.me.stepsAt))}</p>`:view.me.stepsAt?'<p class="sub">No steps yet today</p>':''}</div></div></div>
+    :`<p class="now">${fmt(m)}</p><p class="sub">${m>=g&&m?`Goal of ${fmt(g)} met`:`of ${fmt(g)} today`}</p>`}${stepLine(t)?`<p class="sub">${stepLine(t)}</p>`:''}</div></div></div>
   ${T&&!T.end&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Stop, then fix the time.</p>`:''}
   <button class="btn go ${T?'stop':''}" data-act="${T?'stop':'start'}">${T?(T.end?'Save your time':'Stop'):'Start time outside'}</button>
   <button class="link add" data-act="manual">Add time without the timer</button>
@@ -404,8 +403,6 @@ function yearRings(){
   const T=Math.max(view[me].target*60,1);let sum=0
   return weeksOf(me).filter(w=>w.done>0).map(w=>{sum+=w.done;const r=74+32*Math.min(1,sum/T);return `<path d="${ringPath(r)}" fill="none" stroke="${w.hit?'var(--lite)':'var(--pop)'}" stroke-width=".55"/>`}).join('')}
 const stepLine=d=>{const n=view.me.steps[d];return n===undefined?'':n.toLocaleString('en-US')+(n===1?' step':' steps')}
-// When the Shortcut last sent a count, so it's easy to see the automation is working
-const stepsWhen=()=>{const at=new Date(view.me.stepsAt),d=ymd(at);return `Last updated ${d===today()?'today':d===add(today(),-1)?'yesterday':nice(d,{month:'long',day:'numeric'})} at ${clockT(hm(at))}.`}
 function progress(p){
   const w=week(p,weekStart(today())),tg=view[p].target*60,tot=total(p),pc=(a,b)=>Math.min(100,a/Math.max(1,b)*100)
   const until=dayNo(FIRST)-dayNo(today())
@@ -501,7 +498,7 @@ function pageStats(){
 function stepWeek(){
   if(!Object.keys(view.me.steps).length)return''
   const ds=[0,1,2,3,4,5,6].map(i=>add(today(),-i))
-  return `<section><h2>Steps alongside</h2><p class="mute small">The last 7 days, just for interest. Steps don't count toward anything.${view.me.stepsAt?' '+stepsWhen():''}</p><table><tr><th>Day</th><th>Outside</th><th>Steps</th></tr>${ds.map((d,i)=>`<tr><td>${i?nice(d,{weekday:'long'}):'Today'}</td><td>${fmt(mins(me,d))}</td><td>${view.me.steps[d]?.toLocaleString('en-US')??'–'}</td></tr>`).join('')}</table></section>`}
+  return `<section><h2>Steps alongside</h2><p class="mute small">The last 7 days, just for interest. Steps don't count toward anything.</p><table><tr><th>Day</th><th>Outside</th><th>Steps</th></tr>${ds.map((d,i)=>`<tr><td>${i?nice(d,{weekday:'long'}):'Today'}</td><td>${fmt(mins(me,d))}</td><td>${view.me.steps[d]?.toLocaleString('en-US')??'–'}</td></tr>`).join('')}</table></section>`}
 const niceStep=v=>[5,10,20,25,50,100,200].find(s=>v/s<=4)||400
 function patches(p,tot,wk,big){
   let run=0,wr=0;for(const w of wk){run=w.hit?run+1:0;wr=Math.max(wr,run)}
@@ -534,7 +531,7 @@ function stepSettings(){
   if(!m.stepKey)return `<section class="stack"><h2>Steps from Apple Health</h2><p class="mute">See your steps next to your time outside. It takes about five minutes to set up on an iPhone. Only you see them, and they don't count toward your goals.</p><button class="btn quiet" data-act="stepson">Set up steps</button></section>`
   const at=m.stepsAt?new Date(m.stepsAt):null
   return `<section class="stack"><h2>Steps from Apple Health</h2>
-  <p>${at?stepsWhen():'Waiting for your first step count. Follow the steps below.'}</p>
+  <p>${at?`Last updated ${ymd(at)===today()?'today':nice(ymd(at),{month:'long',day:'numeric'})} at ${clockT(hm(at))}.`:'Waiting for your first step count. Follow the steps below.'}</p>
   ${at?'<a class="btn quiet" style="text-decoration:none" href="shortcuts://run-shortcut?name=Outside%20Steps">Update steps now</a>':''}
   <details id="stephow"${opened.stephow??!at?' open':''}><summary>How to set it up</summary><p class="mute small">These match iOS 27. The order matters, so add each piece before moving to the next.</p>
     <h3>Build the shortcut</h3><ol class="how">
