@@ -133,6 +133,12 @@ summary:after{content:"";width:9px;height:9px;border:solid var(--mute);border-wi
 [open]>summary:after{transform:rotate(225deg);margin-top:4px}
 .tree1{width:min(100%,280px);height:auto;display:block;margin:14px auto 0;touch-action:manipulation}
 
+.wrs{display:grid;grid-template-columns:repeat(7,1fr);gap:8px 6px;margin-top:14px}
+.wr{position:relative;aspect-ratio:1;min-height:40px;display:grid;place-items:center;border-radius:50%;font-size:12px;font-weight:550}
+.wr svg{position:absolute;inset:0;width:100%;height:100%}
+.wr.fut{color:var(--mute)}
+.wr.cur{font-weight:700;background:var(--raised)}
+
 /* friends */
 .fr{display:grid;grid-template-columns:64px 1fr;gap:16px;align-items:center;padding:10px 0}
 .fr+.fr{border-top:1px solid var(--line)}
@@ -221,7 +227,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.10', YEAR=2027
+const VERSION='v3.11', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -378,6 +384,13 @@ function tree(p,{R=100,tap=false}={}){
     g+=`<path d="${ringPath(w.r)}" fill="${w.hit?'var(--lite)':'var(--pop)'}" stroke="var(--accent)" stroke-width="${Math.min(1.1,.35+top/130)}"${tap?` data-act="ring" data-p="${p}" data-s="${w.s}"`:''}/>`}
   return g+`<circle r="${Math.min(1.8,rings[0].r*.4)}" fill="var(--accent)"/>`}
 
+// ---------- one progress ring per week, closing at that week's goal ----------
+const weekLabel=s=>nice(s<FIRST?FIRST:s,{month:'long',day:'numeric'})
+function weekRings(p){
+  const cur=weekStart(today()),c=2*Math.PI*17
+  return weeksOf(p).map(w=>{const f=Math.min(1,w.done/Math.max(1,w.goal)),d=D(w.s<FIRST?FIRST:w.s)
+    return `<button class="wr${w.s>cur?' fut':w.s===cur?' cur':''}" data-act="wkring" data-p="${p}" data-s="${w.s}" aria-label="Week of ${weekLabel(w.s)}: ${fmt(w.done)} of ${fmt(w.goal)}"><svg viewBox="-20 -20 40 40" aria-hidden="true"><circle r="17" fill="none" stroke="var(--line)" stroke-width="3.4"/>${f>0?`<circle r="17" fill="none" stroke="${w.hit?'var(--lite)':'var(--accent)'}" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-f)}" transform="rotate(-90)"/>`:''}</svg>${d.getMonth()+1}/${d.getDate()}</button>`}).join('')}
+
 // ---------- pages ----------
 const I={today:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.300v2.200M2.5 12h2.200M19.3 12h2.200M5.3 5.300l1.5 1.500M17.2 17.200l1.5 1.500M5.3 18.700l1.5-1.500M17.2 6.800l1.5-1.5"/>',cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.800v4M16 2.800v4"/>',stats:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.3"/><circle cx="12" cy="12" r="1.6"/>',friends:'<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.5 5.300a3.5 3.5 0 010 6.400M18 14.600c2 .8 3.3 2.6 3.5 5.4"/>',settings:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'}
 const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`
@@ -480,6 +493,8 @@ function pageStats(){
   ${proj&&tot<T?`<p class="mute">At this rate, you'll finish the year around ${Math.round(proj/60).toLocaleString('en-US')} hours.</p>`:''}</section>
   <section><h2>Your tree</h2><p class="mute small">Each week adds a ring. More hours, thicker ring. Green rings are weeks you met your goal. The dashed edge is the finish line.</p>
   <svg class="tree1" viewBox="-106 -106 212 212" role="img" aria-label="Your tree">${tree(p,{tap:true})}</svg><p class="ro" id="ringro">Tap a ring to see that week.</p></section>
+  <section><h2>Your weeks</h2><p class="mute small">One ring per week, dated by its first day. It fills toward that week's goal and turns green when you get there.</p>
+  <div class="wrs">${weekRings(p)}</div><p class="ro" id="wkro">Tap a week to see your time.</p></section>
   <section><h2>Hours against the plan</h2><div class="leg" style="margin:6px 0"><span><i style="border-color:var(--accent)"></i>You</span><span><i style="border-top:2px dashed var(--mute)"></i>Your plan</span></div>${lineChart(p,n)}<p class="ro" id="linero">Slide across the chart to see any day.</p></section>
   <section><div class="facts">
     ${fact(tot>=T?'Done':n&&left>0?fmt((T-tot)/left):fmt(T/DAYS),tot>=T?'goal reached':'a day needed from here')}
@@ -723,6 +738,7 @@ const A={
   look:b=>{send({t:'look',look:{...{pal:lookNow().pal,mode:lookNow().mode},[b.dataset.k]:b.dataset.v}})},
   goal:b=>{const g=[...(view[me].goals||DEFAULTS)],i=+b.dataset.i;g[i]=Math.max(0,Math.min(960,g[i]+ +b.dataset.n));setGoals(g,view[me].target)},
   reset:()=>{setGoals([...DEFAULTS],view[me].target);toast('Back to the original monthly goals.')},
+  wkring:b=>{const w=week(b.dataset.p,b.dataset.s);$('#wkro').innerHTML=`Week of ${weekLabel(b.dataset.s)}: <b>${fmt(w.done)}</b> of ${fmt(w.goal)}${w.hit?', goal met':''}`},
   ring:b=>{const w=week(b.dataset.p,b.dataset.s);$('#ringro').innerHTML=`Week of ${nice(b.dataset.s<FIRST?FIRST:b.dataset.s,{month:'long',day:'numeric'})}: <b>${fmt(w.done)}</b> of ${fmt(w.goal)}${w.hit?', goal met':''}`},
   mbar:b=>{$('#mbarro').innerHTML=b.dataset.t},
   csv,
