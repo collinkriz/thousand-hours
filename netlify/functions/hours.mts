@@ -163,6 +163,13 @@ async function state(s: Store, id: string, day: string) {
   return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
 }
 
+// Everyone with an account, for the Friends page. Names only, and only for people who are signed in.
+async function people(s: Store, id: string) {
+  const { blobs } = await s.list({ prefix: "u/" })
+  const all = await Promise.all(blobs.map(async b => ({ id: b.key.slice(2), name: (await load(s, b.key.slice(2)))?.name })))
+  return all.filter(p => p.name && p.id !== id).sort((a, b) => a.name!.localeCompare(b.name!))
+}
+
 async function newToken(s: Store, id: string) {
   const secret = randomBytes(24).toString("hex")
   await update(s, "a/" + id, null, a => { a.tokens = [...(a.tokens ?? []), sha(secret)].slice(-12); a.fails = 0; a.until = 0 })
@@ -272,6 +279,7 @@ export default async (req: Request) => {
       return json({ token: await newToken(s, id), ...(await state(s, id, day)) })
     }
     const { id, secret } = await who(s, req)
+    if (body.action === "people") return json({ people: await people(s, id) })
     if (body.action) {
       await act(s, id, secret, body)
       return json(body.action === "logout" || body.action === "delete" ? { ok: true } : await state(s, id, day))

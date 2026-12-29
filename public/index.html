@@ -154,6 +154,8 @@ summary:after{content:"";width:9px;height:9px;border:solid var(--mute);border-wi
 .err:empty{display:none}
 .note{background:var(--raised);border-radius:12px;padding:14px 16px;margin-bottom:12px;display:grid;gap:10px}
 .note .mini.q{background:transparent;box-shadow:inset 0 0 0 1px var(--edge)}
+.person{min-height:60px;padding:8px 0}.person+.person{border-top:1px solid var(--line)}
+.person b{overflow-wrap:anywhere}.person small{display:block;font-size:14px;color:var(--mute)}
 .wkd{display:flex;gap:5px;margin-top:6px}
 .wkd i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--mute);background:var(--raised)}
 .wkd i.y{background:var(--good);color:var(--ongood)}
@@ -227,7 +229,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.11', YEAR=2027
+const VERSION='v3.12', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -271,7 +273,7 @@ const saveBase=()=>ls.set('base_'+auth.id,base), saveQueue=()=>ls.set('queue_'+a
 // Each account keeps its own copy and its own unsent changes on the phone.
 function enter(a){auth=a;ls.set('auth',a);me='me';base=ls.get('base_'+a.id,noBase());queue=ls.get('queue_'+a.id,[]);replay()}
 function leave(forget,why=''){formErr=why;if(forget&&auth){try{localStorage.removeItem('th_base_'+auth.id);localStorage.removeItem('th_queue_'+auth.id)}catch{}}
-  auth=null;me=null;base=noBase();queue=[];ls.set('auth',null);tab='today';mode='login';close();render()}
+  auth=null;me=null;people=null;base=noBase();queue=[];ls.set('auth',null);tab='today';mode='login';close();render()}
 function apply(doc,o){
   if(o.t==='put')doc.entries[o.e.id]=o.e
   else if(o.t==='del')delete doc.entries[o.id]
@@ -297,7 +299,7 @@ async function call(path,body){             // one request; throws {status,messa
     const r=await fetch('/api/hours'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json',...(auth?{'x-hours-token':auth.token}:{})},body:body?JSON.stringify({d:today(),...body}):undefined,signal:c.signal})
     const j=await r.json().catch(()=>null)
     if(!r.ok)throw Object.assign(new Error(j?.error||'Something went wrong. Try again in a minute.'),{status:r.status})
-    if(!j||!(j.same||j.ok||(j.v&&j.doc&&j.friends)))throw new Error('cut off')   // half a reply is not a save: keep the change and resend
+    if(!j||!(j.same||j.ok||j.people||(j.v&&j.doc&&j.friends)))throw new Error('cut off')   // half a reply is not a save: keep the change and resend
     return j
   }finally{clearTimeout(to)}
 }
@@ -436,14 +438,28 @@ function friendTree(f){                   // no scale, no numbers
   for(let i=f.rings.length-1;i>=0;i--)g+=`<path d="${ringPath(100*f.rings[i])}" fill="${i%3===1?'var(--lite)':'var(--pop)'}" stroke="var(--accent)" stroke-width="1"/>`
   return `<svg class="t" viewBox="-106 -106 212 212" role="img" aria-label="${esc(f.name)}'s tree">${g}</svg>`}
 const opened={}                             // which fold-outs stay open across redraws
+// Everyone with an account: null while loading, false if it couldn't load
+let people=null
+async function loadPeople(){const as=auth;let p=false
+  try{p=(await call('',{action:'people'})).people}catch{}
+  if(auth!==as)return
+  if(p||!people)people=p
+  if(tab==='friends')render()}
+function peopleList(){
+  // Requests you've sent show even if the list can't load, so they can always be cancelled
+  const out=new Set(base.reqOut.map(q=>q.id)),inn=new Set(base.reqIn.map(q=>q.id)),fr=new Set(base.friends.map(f=>f.id))
+  const row=p=>`<div class="sum person"><span><b>${esc(p.name)}</b>${out.has(p.id)?'<small>Waiting for them to accept</small>':inn.has(p.id)?'<small>Wants to be friends</small>':''}</span>${
+    fr.has(p.id)?'<span class="mute">Friends</span>':out.has(p.id)?`<button class="mini q" data-act="unfriend" data-p="${p.id}" aria-label="Cancel request to ${esc(p.name)}">Cancel</button>`
+    :inn.has(p.id)?`<button class="mini" data-act="accept" data-p="${p.id}" aria-label="Accept ${esc(p.name)}">Accept</button>`:`<button class="mini" data-act="addfriend" data-p="${p.id}" aria-label="Add ${esc(p.name)}">Add</button>`}</div>`
+  if(people)return `<div style="margin-top:8px">${people.map(row).join('')||'<p style="margin-top:8px">No one else has an account yet.</p>'}</div>`
+  return base.reqOut.map(row).join('')+`<p style="margin-top:12px">${people===null?'Loading names…':"Couldn't load the list. Check your connection, then open Friends again."}</p>`}
 function pageFriends(){
   const s=view.me.share,tg=(k,t,d)=>`<button class="tog" data-act="share" data-k="${k}" aria-pressed="${!!s[k]}"><span>${t}<small>${d}</small></span><i></i></button>`
   return `<h1>Friends</h1><p class="mute" style="margin-top:4px">No scores and no leaderboard. Friends never see your hours, goals, calendar or notes.</p>
   ${base.reqIn.length?`<div style="margin-top:14px">${reqs()}</div>`:''}
-  <section class="first">${base.friends.length?base.friends.map(f=>`<div class="fr">${friendTree(f)}<div><b>${esc(f.name)}</b><span>${status(f)}</span>${weekDots(f)}</div></div>`).join(''):'<p>No friends added yet. Ask them which name they signed up with, then add it below.</p>'}</section>
+  <section class="first">${base.friends.length?base.friends.map(f=>`<div class="fr">${friendTree(f)}<div><b>${esc(f.name)}</b><span>${status(f)}</span>${weekDots(f)}</div></div>`).join(''):'<p>No friends added yet. Find them in the list below.</p>'}</section>
   ${base.friends.length?`<section><h2>Send a wave</h2><p class="mute small">A little hello. It shows up on their home page.</p><div class="two" style="margin-top:12px">${base.friends.map(f=>{const w=f.waved||queue.some(o=>o.t==='wave'&&o.to===f.id);return `<button class="mini" data-act="wave" data-p="${f.id}"${w?' disabled':''}>${w?`Waved at ${esc(f.name)} today`:`Wave at ${esc(f.name)}`}</button>`}).join('')}</div></section>`:''}
-  <section><h2><label for="fname">Add a friend</label></h2><div class="addf"><input class="txt" id="fname" placeholder="Their account name" autocomplete="off" autocapitalize="words" maxlength="24"><button class="mini" data-act="addfriend">Send</button></div>
-  ${base.reqOut.map(q=>`<div class="sum" style="margin-top:10px"><span class="mute">Waiting for ${esc(q.name)} to accept</span><button class="mini q" data-act="unfriend" data-p="${q.id}">Cancel</button></div>`).join('')}</section>
+  <section><h2>Everyone here</h2><p class="mute small">Tap Add to send a request. You're only friends once they accept.</p>${peopleList()}</section>
   <section><h2>What friends can see</h2>${tg('now',"When I'm outside now",'Only while your timer is running, not for how long')}${tg('today','That I got outside today','Never how much, and nothing on days off')}${tg('week','Which days I got out this week','Just the days, never how long')}${tg('tree','My tree','Just the rings, with no numbers or progress. Starts growing January 1')}</section>
   ${base.friends.length?`<section><details id="manage"${opened.manage?' open':''}><summary>Remove a friend</summary>${base.friends.map(f=>`<div class="sum" style="padding:6px 0"><span>${esc(f.name)}</span><button class="mini q" data-act="askremove" data-p="${f.id}">Remove</button></div>`).join('')}</details></section>`:''}`
 }
@@ -577,7 +593,7 @@ function pageSettings(){
   <details id="months"${opened.months?' open':''}><summary>Daily goal for each month</summary>${g.map((x,i)=>`<div class="gr"><span>${MN[i]}</span><div class="step"><button data-act="goal" data-i="${i}" data-n="-15" aria-label="Less in ${MN[i]}">−</button><output>${fmt(x)}</output><button data-act="goal" data-i="${i}" data-n="15" aria-label="More in ${MN[i]}">+</button></div><span>${hrs(x*dm(i))} h</span></div>`).join('')}
   <button class="btn quiet" style="margin-top:12px" data-act="reset">Reset to the original plan</button></details></section>
   ${stepSettings()}
-  <section class="stack"><h2>Account</h2><p>Signed in as <b>${esc(auth.name)}</b>. Friends add you by that name.</p>
+  <section class="stack"><h2>Account</h2><p>Signed in as <b>${esc(auth.name)}</b>. Everyone who uses the app can see that name, but nothing else unless you're friends.</p>
   <div class="addf"><input class="txt" id="newpin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="New PIN" aria-label="New PIN"><button class="mini" data-act="setpin">Change PIN</button></div>
   <button class="btn quiet" data-act="csv">Download my time (CSV)</button>
   <button class="btn quiet" data-act="logout">Sign out</button><button class="btn warn" data-act="wipe">Delete my account</button></section>`
@@ -696,9 +712,9 @@ const nowMonth=()=>{const d=new Date(),y=d.getFullYear();return y<YEAR-1||y===YE
 const setGoals=(g,t)=>send({t:'goals',goals:g,target:t})
 
 const A={
-  tab:b=>{tab=b.dataset.k;if(tab==='cal')month=nowMonth();document.activeElement?.blur();render();scrollTo(0,0)},
+  tab:b=>{tab=b.dataset.k;if(tab==='cal')month=nowMonth();if(tab==='friends')loadPeople();document.activeElement?.blur();render();scrollTo(0,0)},
   mode:b=>{mode=b.dataset.m;formErr='';render()},
-  addfriend:()=>{const v=$('#fname').value.trim();if(v)ask({action:'add',who:v},'Sent.')},
+  addfriend:b=>ask({action:'add',who:b.dataset.p},'Request sent.'),
   accept:b=>ask({action:'accept',who:b.dataset.p},"You're friends now."),
   askremove:b=>{const f=base.friends.find(x=>x.id===b.dataset.p);if(!f)return
     show(head(`Remove ${esc(f.name)}?`)+`<p class="mute">You'll stop seeing each other here. No time is deleted. To undo it, one of you has to send a new request.</p><button class="btn" data-act="close">Keep ${esc(f.name)}</button><button class="btn warn" data-act="unfriend" data-p="${f.id}">Remove ${esc(f.name)}</button>`)},
@@ -746,7 +762,7 @@ const A={
 const setDur=()=>{$('#fh').value=Math.floor(F.m/60);$('#fm').value=F.m%60}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b&&!b.disabled)A[b.dataset.act]?.(b);else if(ev.target===dlg&&F?.mode!=='timer')close()})
 document.addEventListener('change',ev=>{if(ev.target.id==='target'){const v=Math.round(+ev.target.value);ev.target.blur();if(v>=1&&v<=8760)setGoals([...(view[me].goals||DEFAULTS)],v);else{toast('Pick a target between 1 and 8,760 hours.');render()}}})
-document.addEventListener('keydown',ev=>{if(ev.key==='Enter'){if(ev.target.id==='target')ev.target.blur();if(ev.target.id==='fname')A.addfriend();if(ev.target.id==='newpin')A.setpin()}})
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'){if(ev.target.id==='target')ev.target.blur();if(ev.target.id==='newpin')A.setpin()}})
 document.addEventListener('toggle',ev=>{if(ev.target.id)opened[ev.target.id]=ev.target.open},true)
 document.addEventListener('submit',ev=>{ev.preventDefault();submitAuth()})
 dlg.addEventListener('close',()=>{F=null;if(me)render()})
@@ -757,7 +773,7 @@ document.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedT
 month=nowMonth();if(auth?.token)enter(auth);render();sync()
 setInterval(tick,1000)
 setInterval(()=>{if(!document.hidden)sync()},20000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();sync()}})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();sync();if(me&&tab==='friends')loadPeople()}})
 addEventListener('online',sync)
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 </script>
