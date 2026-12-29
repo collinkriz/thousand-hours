@@ -229,7 +229,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.12', YEAR=2027
+const VERSION='v3.13', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -654,7 +654,7 @@ function drawForm(){
   <label class="fld">Note (optional)<input id="fn" maxlength="280" value="${esc(F.n)}" autocomplete="off"></label>
   ${!fr.length?'':`<div class="fld">Anyone with you?<div class="chips">${fr.map(f=>`<button data-act="with" data-p="${f.id}" aria-pressed="${F.w.includes(f.id)}">${esc(f.name)}</button>`).join('')}</div><span class="mute small" style="font-weight:550">${F.mode==='edit'?'Anyone you add gets':"They'll get"} a note asking if they want to add this time too.</span></div>`}
   <button class="btn" data-act="save">Save</button>
-  ${F.mode==='timer'?`<button class="btn quiet" data-act="keep">Keep the timer going</button><button class="btn warn" data-act="toss">Throw this one away</button>`:F.mode==='edit'?`<button class="btn warn" data-act="del">Delete</button>`:''}`)}
+  ${F.mode==='timer'?`<button class="btn quiet" data-act="keep">Oops, still outside</button><button class="btn warn" data-act="toss">Throw this one away</button>`:F.mode==='edit'?`<button class="btn warn" data-act="del">Delete</button>`:''}`)}
 function readForm(){
   if(!F||!$('#fh'))return
   F.m=Math.max(0,Math.min(1440,(+$('#fh').value||0)*60+(+$('#fm').value||0)))
