@@ -218,7 +218,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.6', YEAR=2027
+const VERSION='v3.7', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -532,12 +532,12 @@ function stepSettings(){
   ${at?'<a class="btn quiet" style="text-decoration:none" href="shortcuts://run-shortcut?name=Outside%20Steps">Update steps now</a>':''}
   <details id="stephow"${opened.stephow??!at?' open':''}><summary>How to set it up</summary><ol class="how">
     <li>Copy your private link.<div class="addf"><input class="txt" id="steplink" readonly value="${esc(stepLink())}" aria-label="Your private steps link"><button class="mini" data-act="copysteps">Copy</button></div></li>
-    <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut <b>Outside Steps</b>.</li>
-    <li>Add <b>Find Health Samples</b>. Set Type to <b>Steps</b> and Start Date to <b>is today</b>. If you wear an Apple Watch, also add the filter <b>Source is</b> your watch, or steps can count twice.</li>
-    <li>Add <b>Calculate Statistics</b> and set it to <b>Sum</b> of the Health Samples.</li>
-    <li>Add <b>Get Contents of URL</b> and paste your link. Open its options, set Method to <b>POST</b> and Request Body to <b>JSON</b>, then add a Text field named <b>steps</b> with the Sum as its value.</li>
-    <li>Run it once and allow Health access. Your steps show up here within a minute.</li>
-    <li>To keep it updated, go to <b>Automation</b>, tap <b>+</b>, choose <b>App</b>, and pick one you open often, like Messages. Choose <b>Is Opened</b> and <b>Run Immediately</b>, then pick Outside Steps.</li></ol>
+    <li>Open the <b>Shortcuts</b> app and tap <b>+</b>. If it asks you to describe a shortcut, tap <b>Edit</b>. Tap the name at the top and rename it <b>Outside Steps</b>.</li>
+    <li>Add these next three actions in this order. First, <b>Find Health Samples</b>: set Type to <b>Steps</b> and Start Date to <b>is today</b>. If you wear an Apple Watch, also add the filter <b>Source is</b> your watch, or steps can count twice.</li>
+    <li>Add <b>Calculate Statistics</b> and change Average to <b>Sum</b>.</li>
+    <li>Add <b>Get Contents of URL</b> and paste your link. Tap the blue arrow, then set Method to <b>POST</b> and Request Body to <b>JSON</b>. Tap <b>Add new field</b>, then <b>Text</b>. Type <b>steps</b> on the left. On the right, pick the <b>Sum</b> bubble with the bar chart icon, not Health Samples.</li>
+    <li>Tap play and allow access to Health and this website. Your steps show up here within a minute.</li>
+    <li>To keep it updated, open the shortcut again, tap <b>Edit</b>, pull up the search panel and tap <b>Automation</b>. Choose <b>App</b>, pick one you open often, like Messages, and set it to <b>Is Opened</b>. Keep it as the first step, tap its arrow and turn off <b>Confirm Before Run</b>. On iOS 26, use the Automation tab and choose Run Immediately instead.</li></ol>
     <p class="mute small">Your link can only add steps to your account. Keep it to yourself, and use a different one for each person.</p></details>
   <button class="btn warn" data-act="stepsoff">Turn off steps</button></section>`}
 function pageSettings(){
