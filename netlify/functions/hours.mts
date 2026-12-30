@@ -166,7 +166,7 @@ async function state(s: Store, id: string, day: string) {
   const list = (o: Record<string, string>) => Object.entries(o).filter(([k]) => !own(doc!.friends, k)).map(([k, name]) => ({ id: k, name }))
   const { entries, goals, target, timer, share, inbox, waves, look, steps, stepKey, stepsAt, tz, name } = doc
   const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves, look, steps, stepKey, stepsAt, tz }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut),
-    ...(id === OWNER ? { fb: ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items.length } : {}) }
+    ...(id === OWNER ? { fb: ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items.filter((m: any) => !m.done).length } : {}) }
   return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
 }
 
@@ -177,7 +177,8 @@ async function people(s: Store, id: string) {
   return all.filter(p => p.name && p.id !== id).sort((a, b) => a.name!.localeCompare(b.name!))
 }
 
-// One message board for everyone with an account, and a pile of requests and bug reports that only OWNER can read.
+// One message board for everyone with an account, and one list of requests and bug reports.
+// Everyone can read both. Only OWNER can answer a request, mark it done or delete it; done ones stay on the list.
 const OWNER = "collin"
 const text = (v: unknown, max: number) => {
   const t = String(v ?? "").trim().replace(/\n{3,}/g, "\n\n").slice(0, max)
@@ -192,21 +193,33 @@ async function shared(s: Store, id: string, body: any) {
     return { id: randomBytes(8).toString("hex"), by: id, name: me.name, at: Date.now() }
   }
   const gone = (list: any[]) => list.filter(m => !(m.id === body.id && (m.by === id || id === OWNER)))
+  const feedback = async () => ({ owner: id === OWNER, items: ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items
+    .map((m: any) => ({ id: m.id, k: m.k, name: m.name, at: m.at, x: m.x, done: m.done ?? 0, re: m.re ?? "" })) })
+  const answer = async (fn: (m: any) => void) => {
+    if (id !== OWNER) throw new Oops("Only Collin can do that.", 403)
+    await update(s, "feedback", noFeedback, d => { const m = d.items.find((m: any) => m.id === body.id); if (m) fn(m) })
+    return feedback()
+  }
   switch (body.action) {
     case "post": { const m = { ...(await stamp()), x: text(body.text, 200) }; await update(s, "board", noBoard, d => { d.msgs = [m, ...d.msgs].slice(0, 200) }); break }
     case "unpost": await update(s, "board", noBoard, d => { d.msgs = gone(d.msgs) }); break
     case "feedback": {
       const m = { ...(await stamp()), k: body.kind === "bug" ? "bug" : "idea", x: text(body.text, 1000) }
       await update(s, "feedback", noFeedback, d => { d.items = [m, ...d.items].slice(0, 500) })
-      return { ok: true }
+      return feedback()
     }
-    case "feedbackdone": if (id === OWNER) await update(s, "feedback", noFeedback, d => { d.items = gone(d.items) }); return { ok: true }
-    case "feedbacklist": return { items: id === OWNER ? ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items : [] }
+    case "feedbackdone": return answer(m => { m.done = body.done === false ? 0 : m.done || Date.now() })
+    case "feedbackreply": return answer(m => { m.re = String(body.text ?? "").trim().slice(0, 1000) })
+    case "feedbackdelete":
+      if (id !== OWNER) throw new Oops("Only Collin can do that.", 403)
+      await update(s, "feedback", noFeedback, d => { d.items = gone(d.items) })
+      return feedback()
+    case "feedbacklist": return feedback()
   }
   const { msgs } = (await s.get("board", { type: "json" })) ?? noBoard()
   return { msgs: msgs.slice(0, 100).map((m: any) => ({ id: m.id, name: m.name, at: m.at, x: m.x, mine: m.by === id || id === OWNER })) }
 }
-const SHARED = ["board", "post", "unpost", "feedback", "feedbackdone", "feedbacklist"]
+const SHARED = ["board", "post", "unpost", "feedback", "feedbackdone", "feedbackreply", "feedbackdelete", "feedbacklist"]
 
 async function newToken(s: Store, id: string) {
   const secret = randomBytes(24).toString("hex")
