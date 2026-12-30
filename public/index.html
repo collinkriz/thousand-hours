@@ -237,7 +237,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.14', YEAR=2027
+const VERSION='v3.15', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -410,21 +410,24 @@ const foot=()=>`<footer>Last updated __BUILD_TIME__ (${VERSION})</footer>`
 // The timer is {start,end,p,gaps}: p is when the current pause began (0 while running), gaps are finished pauses.
 const spans=T=>{const out=[];let a=T.start;for(const[x,y]of T.gaps||[]){out.push([a,x]);a=y}out.push([a,T.p||T.end||Date.now()]);return out}
 const outMs=T=>spans(T).reduce((n,[a,b])=>n+Math.max(0,b-a),0)
+// Closing the save screen leaves the timer paused where it stopped. One stopped inside a minute was a mis-tap: show a fresh start.
+const heldAt=T=>T.p||T.end||0
+const liveTimer=()=>{const T=view[me].timer;return T&&!(T.end&&outMs(T)<6e4)?T:null}
 const PLAY='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8A.8.8 0 0 0 4 2.2Z"/></svg>'
 const HOLD='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg>'
 function pageToday(){
-  const t=today(), T=view[me].timer, live=T?outMs(T)/6e4:0, held=T&&!T.end&&T.p
-  const todo=!T?'Start':T.end?'Save':held?'Resume':'Pause'
+  const t=today(), T=liveTimer(), live=T?outMs(T)/6e4:0, held=T&&heldAt(T)
+  const todo=!T?'Start':held?'Resume':'Pause'
   const m=mins(me,t), g=goalFor(me,t)
   const frac=Math.min(1,(m+live)/Math.max(g,1)), c=2*Math.PI*114
   return `<div class="top"><h1>${nice(t)}</h1><button class="who" data-act="tab" data-k="settings" aria-label="Signed in as ${esc(auth.name)}. Settings">${esc(auth.name)}</button></div>
-  <div class="stage"><button class="ring${held?' held':''}" data-act="dial" aria-label="${todo==='Save'?'Save your time':todo+(T?' the timer':' time outside')}. ${Math.round(frac*100)}% of today's goal. ${hrs(total(me))} of ${view[me].target} hours this year."><svg viewBox="-118 -118 236 236" aria-hidden="true">
+  <div class="stage"><button class="ring${held?' held':''}" data-act="dial" aria-label="${todo+(T?' the timer':' time outside')}. ${Math.round(frac*100)}% of today's goal. ${hrs(total(me))} of ${view[me].target} hours this year."><svg viewBox="-118 -118 236 236" aria-hidden="true">
     <circle r="114" fill="none" stroke="var(--line)" stroke-width="5"/>${yearRings()}
     <circle id="arc" r="114" fill="none" stroke="${frac>=1?'var(--lite)':'var(--accent)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-frac)}" transform="rotate(-90)" opacity="${frac>0?1:0}"/></svg>
-    <span class="read">${T?`<span class="clock" id="clock"></span><span class="sub">${held?'Paused at '+clockT(hm(T.p)):'Since '+clockT(hm(T.start))}</span>`
-    :`<span class="now">${fmt(m)}</span><span class="sub">${m>=g&&m?`Goal of ${fmt(g)} met`:`of ${fmt(g)} today`}</span>`}${stepLine(t)?`<span class="sub">${stepLine(t)}</span>`:''}<span class="do${todo==='Pause'?' alt':''}">${todo==='Pause'?HOLD:todo==='Save'?'':PLAY}${todo}</span></span></button></div>
-  ${T&&!T.end&&!held&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Stop and save, then fix the time.</p>`:''}
-  <div class="acts">${T?`<button class="btn go stop" data-act="stop">${T.end?'Save your time':'Stop and save'}</button>`:''}
+    <span class="read">${T?`<span class="clock" id="clock"></span><span class="sub">${held?'Paused at '+clockT(hm(held)):'Since '+clockT(hm(T.start))}</span>`
+    :`<span class="now">${fmt(m)}</span><span class="sub">${m>=g&&m?`Goal of ${fmt(g)} met`:`of ${fmt(g)} today`}</span>`}${stepLine(t)?`<span class="sub">${stepLine(t)}</span>`:''}<span class="do${todo==='Pause'?' alt':''}">${todo==='Pause'?HOLD:PLAY}${todo}</span></span></button></div>
+  ${T&&!held&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Stop and save, then fix the time.</p>`:''}
+  <div class="acts">${T?`<button class="btn go stop" data-act="stop">Stop and save</button>`:''}
   <button class="link add" data-act="manual">Add time without the timer</button></div>
   ${notes()}${progress(me)}${foot()}`
 }
@@ -638,7 +641,7 @@ function render(){
 let shownDay=today(),lastMin=0
 function tick(){
   if(today()!==shownDay){shownDay=today();return render()}
-  const c=$('#clock'),T=me&&view[me].timer
+  const c=$('#clock'),T=me&&liveTimer()
   if(c&&T){const s=Math.max(0,Math.floor(outMs(T)/1000)),h=Math.floor(s/3600)
     c.innerHTML=[...(h+':'+p2(Math.floor(s/60)%60)+':'+p2(s%60))].map(x=>`<i${x===':'?' class="c"':''}>${x}</i>`).join('')
     const a=$('#arc'),f=Math.min(1,(mins(me,today())+s/60)/Math.max(1,goalFor(me,today()))),L=2*Math.PI*114
@@ -753,13 +756,13 @@ const A={
   wipe:async b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='This erases all your time for good. Tap again to delete';return}
     if(await ask({action:'delete'})){leave(true);mode='signup';render();toast('Account deleted.')}},
   dial:()=>{const T=view[me].timer,now=Date.now()
-    if(!T)return send({t:'start',start:now})
-    if(T.end)return A.stop()
-    const gaps=T.gaps||[]                  // sent whole, so a resend after lost signal can't count a pause twice
-    send({t:'pause',start:T.start,p:T.p?0:now,gaps:T.p?[...gaps,[T.p,Math.max(T.p,now)]]:gaps})},
+    if(!liveTimer())return send(...(T?[{t:'clear',start:T.start}]:[]),{t:'start',start:now})
+    const gaps=T.gaps||[],h=heldAt(T)                  // sent whole, so a resend after lost signal can't count a pause twice
+    send(...(T.end?[{t:'stop',start:T.start,end:0}]:[]),{t:'pause',start:T.start,p:h?0:now,gaps:h?[...gaps,[h,Math.max(h,now)]]:gaps})},
   stop:()=>{const T=view[me].timer;if(!T)return
+    if(T.end&&!T.p)send({t:'pause',start:T.start,p:T.end,gaps:T.gaps||[]})
     const end=T.end||Date.now();if(!T.end)send({t:'stop',start:T.start,end})
-    form({mode:'timer',start:T.start,d:ymd(new Date(T.start)),held:!!T.p,spans:spans({...T,end}),m:Math.max(1,Math.min(1440,Math.round(outMs({...T,end})/6e4)))})},
+    form({mode:'timer',start:T.start,d:ymd(new Date(T.start)),held:!!heldAt(T),spans:spans({...T,end}),m:Math.max(1,Math.min(1440,Math.round(outMs({...T,end})/6e4)))})},
   keep:()=>{const s=F.start;close();send({t:'stop',start:s,end:0})},
   toss:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to throw it away';return}const s=F.start;close();send({t:'clear',start:s})},
   manual:()=>form({mode:'add'}),
