@@ -237,7 +237,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.15', YEAR=2027
+const VERSION='v3.16', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -426,8 +426,8 @@ function pageToday(){
     <circle id="arc" r="114" fill="none" stroke="${frac>=1?'var(--lite)':'var(--accent)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-frac)}" transform="rotate(-90)" opacity="${frac>0?1:0}"/></svg>
     <span class="read">${T?`<span class="clock" id="clock"></span><span class="sub">${held?'Paused at '+clockT(hm(held)):'Since '+clockT(hm(T.start))}</span>`
     :`<span class="now">${fmt(m)}</span><span class="sub">${m>=g&&m?`Goal of ${fmt(g)} met`:`of ${fmt(g)} today`}</span>`}${stepLine(t)?`<span class="sub">${stepLine(t)}</span>`:''}<span class="do${todo==='Pause'?' alt':''}">${todo==='Pause'?HOLD:PLAY}${todo}</span></span></button></div>
-  ${T&&!held&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Stop and save, then fix the time.</p>`:''}
-  <div class="acts">${T?`<button class="btn go stop" data-act="stop">Stop and save</button>`:''}
+  ${T&&!held&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Save and log activity, then fix the time.</p>`:''}
+  <div class="acts">${T?`<button class="btn go stop" data-act="stop">Save and log activity</button>`:''}
   <button class="link add" data-act="manual">Add time without the timer</button></div>
   ${notes()}${progress(me)}${foot()}`
 }
