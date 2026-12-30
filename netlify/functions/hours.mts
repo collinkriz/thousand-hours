@@ -89,6 +89,12 @@ function apply(doc: Doc, op: any) {
     case "start": { const s = int(op.start, 1.7e12, 4e12); if (s && !doc.timer) doc.timer = { start: s, end: 0 }; break }
     // These only touch the timer they were made for, so a late offline save can't stop a newer one.
     case "stop": if (doc.timer?.start === op.start) doc.timer.end = int(op.end, 0, 4e12) ?? 0; break
+    // The whole pause list arrives each time, so replaying it is harmless.
+    case "pause": {
+      const g = Array.isArray(op.gaps) && op.gaps.length <= 500 ? op.gaps.map((x: any) => [int(x?.[0], 1.7e12, 4e12), int(x?.[1], 1.7e12, 4e12)]) : null
+      if (doc.timer?.start === op.start && g?.every(([a, b]: any) => a && b && b >= a)) { doc.timer.p = int(op.p, 0, 4e12) ?? 0; doc.timer.gaps = g }
+      break
+    }
     case "clear": if (doc.timer?.start === op.start) doc.timer = null; break
     case "goals": {
       const g = Array.isArray(op.goals) && op.goals.length === 12 ? op.goals.map((x: unknown) => int(x, 0, 960)) : null
@@ -122,7 +128,7 @@ async function toFriend(s: Store, me: string, name: string, op: any) {
 // Everything a friend can see. No hours, goals, notes or calendar, and only what that person switched on.
 function friendCard(id: string, d: Doc, me: string, day: string) {
   const out: any = { id, name: d.name, waved: d.waves[me] === day }
-  if (d.share.now && d.timer && !d.timer.end) out.now = true
+  if (d.share.now && d.timer && !d.timer.end && !d.timer.p) out.now = true
   if (d.share.today && Object.values(d.entries).some(e => e.d === day)) out.today = true
   if (d.share.week) {
     // Which days this week had any time at all, Sunday to today. Never how much.

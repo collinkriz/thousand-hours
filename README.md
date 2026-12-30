@@ -9,6 +9,8 @@ A tracker for spending 1,000 hours outside in 2027. One page (`public/index.html
   "outside right now", "got outside today", which days they got out this week, and a tree picture, each with its own switch. See `friendCard()`.
 - **Finding friends:** the Friends page lists everyone with an account, names only. A request does nothing until the other person accepts.
 - **Outside together:** tagging a friend sends them a note; nothing is added to their time unless they accept it.
+- **Timer:** the home circle starts, pauses and resumes. Stop and save opens the save screen. Paused time isn't counted,
+  and friends don't see "outside right now" during a pause.
 - **Goals** default to the monthly plan (1 to 5 hours a day, 1,007 hours total) and can be changed per account.
 - **Steps (optional):** web apps can't read Apple Health, so an iPhone Shortcut posts the day's total to
   `/api/steps/<id>.<key>` as `{"steps": 8432}`. The key can only add steps. Steps are private and never affect goals.

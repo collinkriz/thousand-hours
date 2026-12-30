@@ -60,12 +60,20 @@ main.fit>*{flex:none}
 main.fit .stage{flex:1 1 112px;min-height:112px;max-height:440px;margin:4px 0 16px;container-type:size;display:grid;place-items:center}
 main.fit footer{margin-top:auto;padding-top:8px}
 .ring{position:relative;width:min(100cqw,100cqh,360px);aspect-ratio:1;container-type:inline-size}
-.ring svg{width:100%;height:100%;display:block;overflow:visible}
+.ring{display:block;border-radius:50%;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.ring:active{transform:scale(.975)}
+.ring>svg{width:100%;height:100%;display:block;overflow:visible}
 .read{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none}
 .clock,.now{font-size:15cqw;font-weight:400;line-height:1.05;letter-spacing:-.01em}
 .clock{display:inline-flex}
 .clock i{font-style:normal;display:inline-block;width:.6em;text-align:center}
 .clock i.c{width:.26em}
+.read>span{display:block}
+.do{display:inline-flex!important;align-items:center;gap:.4em;margin-top:3.5cqw;padding:.42em 1em .42em .8em;border-radius:99px;background:var(--accent);color:var(--onaccent);font-size:clamp(14px,5.6cqw,20px);font-weight:650;line-height:1.2}
+.do svg{width:1em;height:1em;fill:currentColor}
+.do.alt{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+.held .clock{opacity:.6}
+.acts{min-height:106px;display:grid;align-content:center}
 .sub{color:var(--mute);font-size:clamp(12px,4.8cqw,15px);margin-top:1cqw}
 .go{min-height:56px;background:var(--accent);color:var(--onaccent);font-size:19px;font-weight:650}
 .go.stop{background:var(--ink);color:var(--bg)}
@@ -229,7 +237,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.13', YEAR=2027
+const VERSION='v3.14', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -279,6 +287,7 @@ function apply(doc,o){
   else if(o.t==='del')delete doc.entries[o.id]
   else if(o.t==='start'){if(!doc.timer)doc.timer={start:o.start,end:0}}
   else if(o.t==='stop'){if(doc.timer?.start===o.start)doc.timer.end=o.end}
+  else if(o.t==='pause'){if(doc.timer?.start===o.start){doc.timer.p=o.p;doc.timer.gaps=o.gaps}}
   else if(o.t==='clear'){if(doc.timer?.start===o.start)doc.timer=null}
   else if(o.t==='goals'){doc.goals=o.goals;doc.target=o.target}
   else if(o.t==='share')doc.share=o.share
@@ -398,19 +407,25 @@ const I={today:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.300v
 const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`
 const nav=()=>`<nav><div>${[['today','Today'],['cal','Calendar'],['stats','Stats'],['friends','Friends'],['settings','Settings']].map(([k,l])=>`<button data-act="tab" data-k="${k}"${tab===k?' aria-current="page"':''}>${icon(k)}${l}${k==='friends'&&base.reqIn.length?`<span style="position:absolute;width:10px;height:10px;border-radius:5px;background:var(--accent);margin-left:26px" aria-label="New friend request"></span>`:''}</button>`).join('')}</div></nav>`
 const foot=()=>`<footer>Last updated __BUILD_TIME__ (${VERSION})</footer>`
+// The timer is {start,end,p,gaps}: p is when the current pause began (0 while running), gaps are finished pauses.
+const spans=T=>{const out=[];let a=T.start;for(const[x,y]of T.gaps||[]){out.push([a,x]);a=y}out.push([a,T.p||T.end||Date.now()]);return out}
+const outMs=T=>spans(T).reduce((n,[a,b])=>n+Math.max(0,b-a),0)
+const PLAY='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8A.8.8 0 0 0 4 2.2Z"/></svg>'
+const HOLD='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg>'
 function pageToday(){
-  const t=today(), T=view[me].timer, live=T?((T.end||Date.now())-T.start)/6e4:0
+  const t=today(), T=view[me].timer, live=T?outMs(T)/6e4:0, held=T&&!T.end&&T.p
+  const todo=!T?'Start':T.end?'Save':held?'Resume':'Pause'
   const m=mins(me,t), g=goalFor(me,t)
   const frac=Math.min(1,(m+live)/Math.max(g,1)), c=2*Math.PI*114
   return `<div class="top"><h1>${nice(t)}</h1><button class="who" data-act="tab" data-k="settings" aria-label="Signed in as ${esc(auth.name)}. Settings">${esc(auth.name)}</button></div>
-  <div class="stage"><div class="ring"><svg viewBox="-118 -118 236 236" role="img" aria-label="${Math.round(frac*100)}% of today's goal. ${hrs(total(me))} of ${view[me].target} hours this year.">
+  <div class="stage"><button class="ring${held?' held':''}" data-act="dial" aria-label="${todo==='Save'?'Save your time':todo+(T?' the timer':' time outside')}. ${Math.round(frac*100)}% of today's goal. ${hrs(total(me))} of ${view[me].target} hours this year."><svg viewBox="-118 -118 236 236" aria-hidden="true">
     <circle r="114" fill="none" stroke="var(--line)" stroke-width="5"/>${yearRings()}
     <circle id="arc" r="114" fill="none" stroke="${frac>=1?'var(--lite)':'var(--accent)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-frac)}" transform="rotate(-90)" opacity="${frac>0?1:0}"/></svg>
-    <div class="read">${T?`<div class="clock" id="clock" role="timer"></div><p class="sub">Since ${clockT(hm(T.start))}</p>`
-    :`<p class="now">${fmt(m)}</p><p class="sub">${m>=g&&m?`Goal of ${fmt(g)} met`:`of ${fmt(g)} today`}</p>`}${stepLine(t)?`<p class="sub">${stepLine(t)}</p>`:''}</div></div></div>
-  ${T&&!T.end&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Stop, then fix the time.</p>`:''}
-  <button class="btn go ${T?'stop':''}" data-act="${T?'stop':'start'}">${T?(T.end?'Save your time':'Stop'):'Start time outside'}</button>
-  <button class="link add" data-act="manual">Add time without the timer</button>
+    <span class="read">${T?`<span class="clock" id="clock"></span><span class="sub">${held?'Paused at '+clockT(hm(T.p)):'Since '+clockT(hm(T.start))}</span>`
+    :`<span class="now">${fmt(m)}</span><span class="sub">${m>=g&&m?`Goal of ${fmt(g)} met`:`of ${fmt(g)} today`}</span>`}${stepLine(t)?`<span class="sub">${stepLine(t)}</span>`:''}<span class="do${todo==='Pause'?' alt':''}">${todo==='Pause'?HOLD:todo==='Save'?'':PLAY}${todo}</span></span></button></div>
+  ${T&&!T.end&&!held&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Stop and save, then fix the time.</p>`:''}
+  <div class="acts">${T?`<button class="btn go stop" data-act="stop">${T.end?'Save your time':'Stop and save'}</button>`:''}
+  <button class="link add" data-act="manual">Add time without the timer</button></div>
   ${notes()}${progress(me)}${foot()}`
 }
 // The year as fine rings inside the goal ring: one per week, spaced by hours, closing in on the edge at the target
@@ -624,7 +639,7 @@ let shownDay=today(),lastMin=0
 function tick(){
   if(today()!==shownDay){shownDay=today();return render()}
   const c=$('#clock'),T=me&&view[me].timer
-  if(c&&T){const s=Math.max(0,Math.floor(((T.end||Date.now())-T.start)/1000)),h=Math.floor(s/3600)
+  if(c&&T){const s=Math.max(0,Math.floor(outMs(T)/1000)),h=Math.floor(s/3600)
     c.innerHTML=[...(h+':'+p2(Math.floor(s/60)%60)+':'+p2(s%60))].map(x=>`<i${x===':'?' class="c"':''}>${x}</i>`).join('')
     const a=$('#arc'),f=Math.min(1,(mins(me,today())+s/60)/Math.max(1,goalFor(me,today()))),L=2*Math.PI*114
     a.setAttribute('stroke-dashoffset',L*(1-f));a.setAttribute('opacity',f>.002?1:0);if(f>=1)a.setAttribute('stroke','var(--lite)')}
@@ -654,7 +669,7 @@ function drawForm(){
   <label class="fld">Note (optional)<input id="fn" maxlength="280" value="${esc(F.n)}" autocomplete="off"></label>
   ${!fr.length?'':`<div class="fld">Anyone with you?<div class="chips">${fr.map(f=>`<button data-act="with" data-p="${f.id}" aria-pressed="${F.w.includes(f.id)}">${esc(f.name)}</button>`).join('')}</div><span class="mute small" style="font-weight:550">${F.mode==='edit'?'Anyone you add gets':"They'll get"} a note asking if they want to add this time too.</span></div>`}
   <button class="btn" data-act="save">Save</button>
-  ${F.mode==='timer'?`<button class="btn quiet" data-act="keep">Oops, still outside</button><button class="btn warn" data-act="toss">Throw this one away</button>`:F.mode==='edit'?`<button class="btn warn" data-act="del">Delete</button>`:''}`)}
+  ${F.mode==='timer'?`<button class="btn quiet" data-act="keep">${F.held?"Go back, stay paused":"Oops, still outside"}</button><button class="btn warn" data-act="toss">Throw this one away</button>`:F.mode==='edit'?`<button class="btn warn" data-act="del">Delete</button>`:''}`)}
 function readForm(){
   if(!F||!$('#fh'))return
   F.m=Math.max(0,Math.min(1440,(+$('#fh').value||0)*60+(+$('#fm').value||0)))
@@ -672,12 +687,15 @@ function save(){
   const invite=(parts,to=pals)=>to.forEach(f=>ops.push({t:'invite',to:f.id,id:id.slice(-39)+'-'+f.id.slice(0,20),parts,a:F.a}))
   const before={d:mins(me,F.d)>=goalFor(me,F.d),w:week(me,weekStart(F.d)).hit}
   if(F.mode==='timer'){                    // split at midnight so each day gets its own share
-    let at=F.start,left=F.m,k=0;const parts=[]
-    while(left>0){const d=new Date(at),mid=new Date(d);mid.setHours(24,0,0,0)
-      const m=Math.min(left,Math.max(1,Math.round((mid-d)/6e4)))
-      const e={d:ymd(d),m,s:hm(at),a:F.a,n:F.n,w:wn}
-      put(me,{...e,id:id+'-'+k});parts.push({d:e.d,m,s:e.s});k++
-      left-=m;at=+mid}
+    // Pauses are skipped. If the time was changed by hand, the difference comes off (or goes on) the end.
+    let left=F.m*6e4,sum=0;const parts=[],byDay=[]
+    F.spans.forEach(([at,to],i)=>{if(i===F.spans.length-1)to=Infinity
+      while(left>0&&at<to){const mid=new Date(at);mid.setHours(24,0,0,0)
+        const ms=Math.min(left,to-at,mid-at),d=ymd(new Date(at)),x=byDay.at(-1)
+        if(x?.d===d)x.ms+=ms;else byDay.push({d,s:hm(at),ms})
+        left-=ms;at+=ms}})
+    for(const x of byDay){const m=Math.round((sum+x.ms)/6e4)-Math.round(sum/6e4);sum+=x.ms;if(!m)continue
+      put(me,{d:x.d,m,s:x.s,a:F.a,n:F.n,w:wn,id:id+'-'+parts.length});parts.push({d:x.d,m,s:x.s})}
     invite(parts);ops.push({t:'clear',start:F.start})
   }else{
     if(F.d>today())return toast("That day hasn't happened yet.")
@@ -734,10 +752,14 @@ const A={
     const keep=queue.length;call('',{action:'logout'}).catch(()=>{});leave(!keep)},
   wipe:async b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='This erases all your time for good. Tap again to delete';return}
     if(await ask({action:'delete'})){leave(true);mode='signup';render();toast('Account deleted.')}},
-  start:()=>send({t:'start',start:Date.now()}),
+  dial:()=>{const T=view[me].timer,now=Date.now()
+    if(!T)return send({t:'start',start:now})
+    if(T.end)return A.stop()
+    const gaps=T.gaps||[]                  // sent whole, so a resend after lost signal can't count a pause twice
+    send({t:'pause',start:T.start,p:T.p?0:now,gaps:T.p?[...gaps,[T.p,Math.max(T.p,now)]]:gaps})},
   stop:()=>{const T=view[me].timer;if(!T)return
     const end=T.end||Date.now();if(!T.end)send({t:'stop',start:T.start,end})
-    form({mode:'timer',start:T.start,d:ymd(new Date(T.start)),m:Math.max(1,Math.min(1440,Math.round((end-T.start)/6e4)))})},
+    form({mode:'timer',start:T.start,d:ymd(new Date(T.start)),held:!!T.p,spans:spans({...T,end}),m:Math.max(1,Math.min(1440,Math.round(outMs({...T,end})/6e4)))})},
   keep:()=>{const s=F.start;close();send({t:'stop',start:s,end:0})},
   toss:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to throw it away';return}const s=F.start;close();send({t:'clear',start:s})},
   manual:()=>form({mode:'add'}),
