@@ -11,6 +11,9 @@ A tracker for spending 1,000 hours outside in 2027. One page (`public/index.html
 - **Outside together:** tagging a friend sends them a note; nothing is added to their time unless they accept it.
 - **Timer:** the home circle starts, pauses and resumes. "Save and log activity" opens the save screen. Paused time isn't counted,
   and friends don't see "outside right now" during a pause.
+- **Message board:** on the Friends page. Everyone with an account can read and post; you can delete your own, and Collin can delete any.
+- **Feedback:** the home page button stores requests and bug reports. Only the `OWNER` account (`collin`) can read them, in the same popup.
+- **Latest updates:** the home page button shows the `UPDATES` list in `index.html`. Add to it with each release.
 - **Goals** default to the monthly plan (1 to 5 hours a day, 1,007 hours total) and can be changed per account.
 - **Steps (optional):** web apps can't read Apple Health, so an iPhone Shortcut posts the day's total to
   `/api/steps/<id>.<key>` as `{"steps": 8432}`. The key can only add steps. Steps are private and never affect goals.

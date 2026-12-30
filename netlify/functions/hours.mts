@@ -165,7 +165,8 @@ async function state(s: Store, id: string, day: string) {
   }))).filter(Boolean)
   const list = (o: Record<string, string>) => Object.entries(o).filter(([k]) => !own(doc!.friends, k)).map(([k, name]) => ({ id: k, name }))
   const { entries, goals, target, timer, share, inbox, waves, look, steps, stepKey, stepsAt, tz, name } = doc
-  const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves, look, steps, stepKey, stepsAt, tz }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut) }
+  const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves, look, steps, stepKey, stepsAt, tz }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut),
+    ...(id === OWNER ? { fb: ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items.length } : {}) }
   return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
 }
 
@@ -175,6 +176,37 @@ async function people(s: Store, id: string) {
   const all = await Promise.all(blobs.map(async b => ({ id: b.key.slice(2), name: (await load(s, b.key.slice(2)))?.name })))
   return all.filter(p => p.name && p.id !== id).sort((a, b) => a.name!.localeCompare(b.name!))
 }
+
+// One message board for everyone with an account, and a pile of requests and bug reports that only OWNER can read.
+const OWNER = "collin"
+const text = (v: unknown, max: number) => {
+  const t = String(v ?? "").trim().replace(/\n{3,}/g, "\n\n").slice(0, max)
+  if (!t) throw new Oops("Write a few words first.")
+  return t
+}
+const noBoard = () => ({ msgs: [] as any[] }), noFeedback = () => ({ items: [] as any[] })
+async function shared(s: Store, id: string, body: any) {
+  const stamp = async () => {
+    const me = await load(s, id)
+    if (!me) throw new Oops("signed out", 401)
+    return { id: randomBytes(8).toString("hex"), by: id, name: me.name, at: Date.now() }
+  }
+  const gone = (list: any[]) => list.filter(m => !(m.id === body.id && (m.by === id || id === OWNER)))
+  switch (body.action) {
+    case "post": { const m = { ...(await stamp()), x: text(body.text, 200) }; await update(s, "board", noBoard, d => { d.msgs = [m, ...d.msgs].slice(0, 200) }); break }
+    case "unpost": await update(s, "board", noBoard, d => { d.msgs = gone(d.msgs) }); break
+    case "feedback": {
+      const m = { ...(await stamp()), k: body.kind === "bug" ? "bug" : "idea", x: text(body.text, 1000) }
+      await update(s, "feedback", noFeedback, d => { d.items = [m, ...d.items].slice(0, 500) })
+      return { ok: true }
+    }
+    case "feedbackdone": if (id === OWNER) await update(s, "feedback", noFeedback, d => { d.items = gone(d.items) }); return { ok: true }
+    case "feedbacklist": return { items: id === OWNER ? ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items : [] }
+  }
+  const { msgs } = (await s.get("board", { type: "json" })) ?? noBoard()
+  return { msgs: msgs.slice(0, 100).map((m: any) => ({ id: m.id, name: m.name, at: m.at, x: m.x, mine: m.by === id || id === OWNER })) }
+}
+const SHARED = ["board", "post", "unpost", "feedback", "feedbackdone", "feedbacklist"]
 
 async function newToken(s: Store, id: string) {
   const secret = randomBytes(24).toString("hex")
@@ -266,6 +298,8 @@ async function act(s: Store, id: string, secret: string, body: any) {
     case "logout": await update(s, "a/" + id, null, a => { a.tokens = a.tokens.filter((t: string) => t !== sha(secret)) }); return
     case "delete":
       for (const f of new Set([...Object.keys(me.friends), ...Object.keys(me.reqIn), ...Object.keys(me.reqOut)])) await unfriend(s, id, f)
+      await update(s, "board", noBoard, d => { d.msgs = d.msgs.filter((m: any) => m.by !== id) })
+      await update(s, "feedback", noFeedback, d => { d.items = d.items.filter((m: any) => m.by !== id) })
       await s.delete("u/" + id); await s.delete("a/" + id); return
     default: throw new Oops("bad request")
   }
@@ -286,6 +320,7 @@ export default async (req: Request) => {
     }
     const { id, secret } = await who(s, req)
     if (body.action === "people") return json({ people: await people(s, id) })
+    if (SHARED.includes(body.action)) return json(await shared(s, id, body))
     if (body.action) {
       await act(s, id, secret, body)
       return json(body.action === "logout" || body.action === "delete" ? { ok: true } : await state(s, id, day))

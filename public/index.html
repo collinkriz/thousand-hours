@@ -35,11 +35,15 @@ button,input,textarea{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 ::placeholder{color:var(--mute);opacity:1}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-#app{min-height:100dvh;display:flex;flex-direction:column}
-main{width:100%;flex:1;max-width:560px;margin:0 auto;padding:calc(16px + var(--sat)) 16px calc(92px + var(--sab))}
+/* Only #scr scrolls. The tab bar is a plain row below it, because iPhones can leave position:fixed bars stranded mid-page. */
+html,body{height:100%;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column}
+#scr{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#nv{flex:none}
+main{width:100%;flex:1 0 auto;max-width:560px;margin:0 auto;padding:calc(16px + var(--sat)) 16px 30px}
 .mute{color:var(--mute)}
 .small{font-size:14px}
-nav{position:fixed;inset:auto 0 0;background:var(--bg);color:var(--mute);border-top:1px solid var(--line);padding-bottom:var(--sab);z-index:5}
+nav{background:var(--bg);color:var(--mute);border-top:1px solid var(--line);padding-bottom:var(--sab)}
 nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{height:62px;display:grid;place-content:center;justify-items:center;gap:2px;font-size:13px;font-weight:550}
 nav svg{width:24px;height:24px}
@@ -55,7 +59,7 @@ footer{margin-top:28px;text-align:center;font-size:13px;color:var(--mute)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .top h1{font-size:19px;font-weight:550}
 .who{font-weight:550;min-height:44px;padding:0 0 0 12px;color:var(--mute);flex:none}
-main.fit{display:flex;flex-direction:column;padding-top:calc(20px + var(--sat));padding-bottom:calc(70px + var(--sab))}
+main.fit{display:flex;flex-direction:column;padding-top:calc(20px + var(--sat));padding-bottom:8px}
 main.fit>*{flex:none}
 main.fit .stage{flex:1 1 112px;min-height:112px;max-height:440px;margin:4px 0 16px;container-type:size;display:grid;place-items:center}
 main.fit footer{margin-top:auto;padding-top:8px}
@@ -78,6 +82,8 @@ main.fit footer{margin-top:auto;padding-top:8px}
 .go{min-height:56px;background:var(--accent);color:var(--onaccent);font-size:19px;font-weight:650}
 .go.stop{background:var(--ink);color:var(--bg)}
 .add{display:block;margin:2px auto 4px;font-weight:550;color:var(--mute);padding:0 16px}
+.pills{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.pills button{min-height:38px;padding:0 clamp(8px,3vw,14px);border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute);font-size:clamp(11.5px,3.4vw,13.5px);font-weight:550;white-space:nowrap}
 .two-up{display:grid;grid-template-columns:1fr 1fr;gap:20px;border-top:1px solid var(--line)}
 .cell{text-align:left;padding:12px 0;min-height:44px}
 .cell small{display:block;font-size:14px;color:var(--mute)}
@@ -164,6 +170,15 @@ summary:after{content:"";width:9px;height:9px;border:solid var(--mute);border-wi
 .note .mini.q{background:transparent;box-shadow:inset 0 0 0 1px var(--edge)}
 .person{min-height:60px;padding:8px 0}.person+.person{border-top:1px solid var(--line)}
 .person b{overflow-wrap:anywhere}.person small{display:block;font-size:14px;color:var(--mute)}
+.msg{padding:12px 0;border-top:1px solid var(--line)}
+.msg:first-child{border:0}
+.msg p{overflow-wrap:anywhere;white-space:pre-line}
+.msg div{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);min-height:24px}
+.msg div b{color:var(--ink);overflow-wrap:anywhere}
+.msg div button{margin:-10px 0 -10px auto;min-height:44px;padding:0 0 0 12px;color:var(--mute);font-weight:550;white-space:nowrap}
+.area{height:auto;min-height:120px;padding:12px 14px;resize:none;display:block;font-weight:450}
+.news{padding:12px 0 0;border-top:1px solid var(--line)}
+.news ul{margin:6px 0 0;padding-left:20px;display:grid;gap:6px}
 .wkd{display:flex;gap:5px;margin-top:6px}
 .wkd i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--mute);background:var(--raised)}
 .wkd i.y{background:var(--good);color:var(--ongood)}
@@ -219,7 +234,7 @@ dialog::backdrop{background:#000000a6}
 .ent{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border-radius:12px;padding:10px 14px;width:100%;text-align:left;min-height:56px}
 .ent b{font-size:18px;white-space:nowrap}
 .ent small{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
-.pick{min-height:100dvh;display:grid!important;align-content:center;gap:20px;text-align:center;padding-bottom:calc(24px + var(--sab))!important}
+.pick{display:grid!important;align-content:center;gap:20px;text-align:center;padding-bottom:calc(24px + var(--sab))!important}
 .pick svg{width:88px;margin:0 auto}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(80px + var(--sab));max-width:460px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:14px 18px;font-weight:550;text-align:center;opacity:0;pointer-events:none;transform:translateY(12px);transition:.25s;z-index:20}
 #toast.on{opacity:1;transform:none}
@@ -231,13 +246,13 @@ dialog::backdrop{background:#000000a6}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div id="scr"></div><div id="nv"></div></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.16', YEAR=2027
+const VERSION='v3.17', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -281,7 +296,7 @@ const saveBase=()=>ls.set('base_'+auth.id,base), saveQueue=()=>ls.set('queue_'+a
 // Each account keeps its own copy and its own unsent changes on the phone.
 function enter(a){auth=a;ls.set('auth',a);me='me';base=ls.get('base_'+a.id,noBase());queue=ls.get('queue_'+a.id,[]);replay()}
 function leave(forget,why=''){formErr=why;if(forget&&auth){try{localStorage.removeItem('th_base_'+auth.id);localStorage.removeItem('th_queue_'+auth.id)}catch{}}
-  auth=null;me=null;people=null;base=noBase();queue=[];ls.set('auth',null);tab='today';mode='login';close();render()}
+  auth=null;me=null;people=null;board=null;drafts={};base=noBase();queue=[];ls.set('auth',null);tab='today';mode='login';close();render()}
 function apply(doc,o){
   if(o.t==='put')doc.entries[o.e.id]=o.e
   else if(o.t==='del')delete doc.entries[o.id]
@@ -308,7 +323,7 @@ async function call(path,body){             // one request; throws {status,messa
     const r=await fetch('/api/hours'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json',...(auth?{'x-hours-token':auth.token}:{})},body:body?JSON.stringify({d:today(),...body}):undefined,signal:c.signal})
     const j=await r.json().catch(()=>null)
     if(!r.ok)throw Object.assign(new Error(j?.error||'Something went wrong. Try again in a minute.'),{status:r.status})
-    if(!j||!(j.same||j.ok||j.people||(j.v&&j.doc&&j.friends)))throw new Error('cut off')   // half a reply is not a save: keep the change and resend
+    if(!j||!(j.same||j.ok||j.people||j.msgs||j.items||(j.v&&j.doc&&j.friends)))throw new Error('cut off')   // half a reply is not a save: keep the change and resend
     return j
   }finally{clearTimeout(to)}
 }
@@ -346,7 +361,7 @@ async function submitAuth(){
   if(!name||pin.length<4){formErr=!name?'Enter a name.':'Use a PIN with at least 4 digits.';$('#ferr').textContent=formErr;return}
   busy=true
   try{const{token,...st}=await call('',{action:mode,name,pin});document.activeElement?.blur();formErr=''
-    enter({id:st.id,name:st.name,token});base=st;saveBase();replay();render();scrollTo(0,0);sync()}
+    enter({id:st.id,name:st.name,token});base=st;saveBase();replay();render();$('#scr').scrollTop=0;sync()}
   catch(e){formErr=e.status?e.message:'No signal right now. Try again when you have a connection.';const x=$('#ferr');if(x)x.textContent=formErr}
   finally{busy=false}
 }
@@ -429,7 +444,7 @@ function pageToday(){
   ${T&&!held&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Save and log activity, then fix the time.</p>`:''}
   <div class="acts">${T?`<button class="btn go stop" data-act="stop">Save and log activity</button>`:''}
   <button class="link add" data-act="manual">Add time without the timer</button></div>
-  ${notes()}${progress(me)}${foot()}`
+  ${notes()}${progress(me)}<div class="pills"><button data-act="news">Latest updates</button><button data-act="feedback">Feature request/bug report${base.fb?` (${base.fb})`:''}</button></div>${foot()}`
 }
 // The year as fine rings inside the goal ring: one per week, spaced by hours, closing in on the edge at the target
 function yearRings(){
@@ -458,6 +473,30 @@ function friendTree(f){                   // no scale, no numbers
 const opened={}                             // which fold-outs stay open across redraws
 // Everyone with an account: null while loading, false if it couldn't load
 let people=null
+// The message board, newest first: null while loading, false if it couldn't load. Drafts survive redraws.
+let board=null,boardN=6,drafts={}
+const when=ms=>{const d=ymd(new Date(ms));return d===today()?clockT(hm(ms)):nice(d,{month:'short',day:'numeric'})}
+const boardList=()=>!board?`<p class="mute" style="padding:12px 0">${board===null?'Loading messages…':"Couldn't load messages. They'll show up when you have a connection."}</p>`:
+  !board.length?'<p class="mute" style="padding:12px 0">No messages yet.</p>':
+  board.slice(0,boardN).map(m=>`<div class="msg"><div><b>${esc(m.name)}</b>${when(m.at)}${m.mine?`<button data-act="unpost" data-id="${esc(m.id)}">Delete</button>`:''}</div><p>${esc(m.x)}</p></div>`).join('')+(board.length>boardN?'<button class="link" data-act="older" style="font-weight:550;color:var(--mute)">Show older messages</button>':'')
+const drawBoard=()=>{const el=$('#board');if(el&&!down)el.innerHTML=boardList()}
+async function loadBoard(){const as=auth;let r=null
+  try{r=(await call('',{action:'board'})).msgs}catch{}
+  if(auth!==as)return
+  const was=JSON.stringify(board);if(r||!board)board=r||false
+  if(JSON.stringify(board)!==was)drawBoard()}
+// What the Latest updates button shows, newest first. Add a line here with every release people would notice.
+const UPDATES=[
+  ['December 30',['Message board on the Friends page.','Latest updates, and a place to send feature requests and bug reports.','Tap the big circle to start, pause and resume your time.','"Save and log activity" ends your time and saves it.','The bottom bar stays put when you scroll.']],
+  ['December 29',['Weekly progress rings on the Stats page.','The Friends page lists everyone, so you can add people with a tap.']],
+  ['December 28',['Optional step counts from Apple Health.','Add or remove who was with you after saving.']],
+  ['December 26',['Private accounts, friends and waves.','Five color palettes in dark and light.','Thousand Hours is born.']]]
+let fbKind='idea'
+async function loadFeedback(){                // only the app's owner gets a list back
+  const el=$('#fblist');if(!el)return
+  try{const{items}=await call('',{action:'feedbacklist'});if($('#fblist')!==el)return
+    el.innerHTML=`<h2>Sent in</h2>${items.map(i=>`<div class="msg"><div><b>${i.k==='bug'?'Bug':'Request'}</b>${esc(i.name)}, ${when(i.at)}<button data-act="fbdone" data-id="${esc(i.id)}">Done</button></div><p>${esc(i.x)}</p></div>`).join('')||'<p class="mute" style="margin-top:6px">Nothing waiting.</p>'}`}
+  catch{el.innerHTML='<p class="mute">Couldn\'t load what people sent. Try again when you have a connection.</p>'}}
 async function loadPeople(){const as=auth;let p=false
   try{p=(await call('',{action:'people'})).people}catch{}
   if(auth!==as)return
@@ -477,6 +516,8 @@ function pageFriends(){
   ${base.reqIn.length?`<div style="margin-top:14px">${reqs()}</div>`:''}
   <section class="first">${base.friends.length?base.friends.map(f=>`<div class="fr">${friendTree(f)}<div><b>${esc(f.name)}</b><span>${status(f)}</span>${weekDots(f)}</div></div>`).join(''):'<p>No friends added yet. Find them in the list below.</p>'}</section>
   ${base.friends.length?`<section><h2>Send a wave</h2><p class="mute small">A little hello. It shows up on their home page.</p><div class="two" style="margin-top:12px">${base.friends.map(f=>{const w=f.waved||queue.some(o=>o.t==='wave'&&o.to===f.id);return `<button class="mini" data-act="wave" data-p="${f.id}"${w?' disabled':''}>${w?`Waved at ${esc(f.name)} today`:`Wave at ${esc(f.name)}`}</button>`}).join('')}</div></section>`:''}
+  <section><h2>Message board</h2><p class="mute small">Everyone with an account can read these.</p>
+  <div class="addf"><input class="txt" id="msgin" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Say something short" aria-label="Your message" value="${esc(drafts.msgin||'')}"><button class="mini" data-act="post">Post</button></div><div id="board" style="margin-top:8px">${boardList()}</div></section>
   <section><h2>Everyone here</h2><p class="mute small">Tap Add to send a request. You're only friends once they accept.</p>${peopleList()}</section>
   <section><h2>What friends can see</h2>${tg('now',"When I'm outside now",'Only while your timer is running, not for how long')}${tg('today','That I got outside today','Never how much, and nothing on days off')}${tg('week','Which days I got out this week','Just the days, never how long')}${tg('tree','My tree','Just the rings, with no numbers or progress. Starts growing January 1')}</section>
   ${base.friends.length?`<section><details id="manage"${opened.manage?' open':''}><summary>Remove a friend</summary>${base.friends.map(f=>`<div class="sum" style="padding:6px 0"><span>${esc(f.name)}</span><button class="mini q" data-act="askremove" data-p="${f.id}">Remove</button></div>`).join('')}</details></section>`:''}`
@@ -611,7 +652,7 @@ function pageSettings(){
   <details id="months"${opened.months?' open':''}><summary>Daily goal for each month</summary>${g.map((x,i)=>`<div class="gr"><span>${MN[i]}</span><div class="step"><button data-act="goal" data-i="${i}" data-n="-15" aria-label="Less in ${MN[i]}">−</button><output>${fmt(x)}</output><button data-act="goal" data-i="${i}" data-n="15" aria-label="More in ${MN[i]}">+</button></div><span>${hrs(x*dm(i))} h</span></div>`).join('')}
   <button class="btn quiet" style="margin-top:12px" data-act="reset">Reset to the original plan</button></details></section>
   ${stepSettings()}
-  <section class="stack"><h2>Account</h2><p>Signed in as <b>${esc(auth.name)}</b>. Everyone who uses the app can see that name, but nothing else unless you're friends.</p>
+  <section class="stack"><h2>Account</h2><p>Signed in as <b>${esc(auth.name)}</b>. Everyone who uses the app can see that name and anything you post on the message board, but nothing else unless you're friends.</p>
   <div class="addf"><input class="txt" id="newpin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="New PIN" aria-label="New PIN"><button class="mini" data-act="setpin">Change PIN</button></div>
   <button class="btn quiet" data-act="csv">Download my time (CSV)</button>
   <button class="btn quiet" data-act="logout">Sign out</button><button class="btn warn" data-act="wipe">Delete my account</button></section>`
@@ -623,20 +664,20 @@ addEventListener('pointerdown',()=>{down=true},true)
 function render(){
   if(down){held=true;return}held=false
   applyLook()
-  const app=$('#app')
+  const app=$('#scr')
   if(!me){if($('#nm')&&$('#nm').dataset.m===mode)return
-    const nu=mode==='signup',ty=$('#nm')?.value||''
+    $('#nv').innerHTML='';const nu=mode==='signup',ty=$('#nm')?.value||''
     app.innerHTML=`<main class="pick"><svg viewBox="-20 -20 40 40">${seed}</svg><h1>1,000 hours outside in ${YEAR}</h1><form class="auth"><div class="seg"><button type="button" data-act="mode" data-m="signup" aria-pressed="${nu}">Create account</button><button type="button" data-act="mode" data-m="login" aria-pressed="${!nu}">Sign in</button></div>
     <label class="fld">Name<input id="nm" data-m="${mode}" name="username" autocomplete="username" autocapitalize="words" maxlength="24" value="${esc(ty)}"></label>
     <label class="fld">PIN<input id="pn" name="password" type="password" inputmode="numeric" autocomplete="${nu?'new-password':'current-password'}" maxlength="60"></label>
     ${nu?'<p class="mute small">At least 4 digits. There\'s no email reset, so pick one you\'ll remember.</p>':''}<p class="err" id="ferr" role="alert">${esc(formErr)}</p>
     <button class="btn go solo">${nu?'Create account':'Sign in'}</button></form></main>`;return}
-  const y=scrollY,fid=document.activeElement?.dataset?.act&&{...document.activeElement.dataset}
+  const y=app.scrollTop,fid=document.activeElement?.dataset?.act&&{...document.activeElement.dataset}
   if(document.activeElement?.matches?.('#app input'))return      // don't yank the box away mid-typing
   const bar=queue.length&&!online?`<div class="sync">No signal. ${queue.length===1?'1 change is':queue.length+' changes are'} saved here and will send later.</div>`:''
-  app.innerHTML=bar+`<main${tab==='today'?' class="fit"':''}>`+({today:pageToday,cal:pageCal,stats:pageStats,friends:pageFriends,settings:pageSettings})[tab]()+(tab==='today'?'':foot())+'</main>'+nav()
-  tick();scrollTo(0,y)
-  if(fid){const el=[...app.querySelectorAll('[data-act="'+fid.act+'"]')].find(b=>Object.entries(fid).every(([k,v])=>b.dataset[k]===v));el?.focus({preventScroll:true})}
+  app.innerHTML=bar+`<main${tab==='today'?' class="fit"':''}>`+({today:pageToday,cal:pageCal,stats:pageStats,friends:pageFriends,settings:pageSettings})[tab]()+(tab==='today'?'':foot())+'</main>';$('#nv').innerHTML=nav()
+  tick();app.scrollTop=y
+  if(fid){const el=[...$('#app').querySelectorAll('[data-act="'+fid.act+'"]')].find(b=>Object.entries(fid).every(([k,v])=>b.dataset[k]===v));el?.focus({preventScroll:true})}
 }
 let shownDay=today(),lastMin=0
 function tick(){
@@ -733,7 +774,7 @@ const nowMonth=()=>{const d=new Date(),y=d.getFullYear();return y<YEAR-1||y===YE
 const setGoals=(g,t)=>send({t:'goals',goals:g,target:t})
 
 const A={
-  tab:b=>{tab=b.dataset.k;if(tab==='cal')month=nowMonth();if(tab==='friends')loadPeople();document.activeElement?.blur();render();scrollTo(0,0)},
+  tab:b=>{tab=b.dataset.k;if(tab==='cal')month=nowMonth();if(tab==='friends'){loadPeople();loadBoard()}document.activeElement?.blur();render();$('#scr').scrollTop=0},
   mode:b=>{mode=b.dataset.m;formErr='';render()},
   addfriend:b=>ask({action:'add',who:b.dataset.p},'Request sent.'),
   accept:b=>ask({action:'accept',who:b.dataset.p},"You're friends now."),
@@ -770,6 +811,20 @@ const A={
   edit:b=>{const e=view[me].entries[b.dataset.id];if(e)form({mode:'edit',id:e.id,m:e.m,a:e.a,n:e.n,d:e.d,w:whoWas(e.w).ids,old:e})},
   del:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}const id=F.id;close();send({t:'del',id});toast('Deleted.')},
   save, close,
+  news:()=>show(head('Latest updates')+UPDATES.map(([d,l])=>`<div class="news"><h2>${d}</h2><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')+`<p class="mute small">You're on ${VERSION}.</p>`),
+  feedback:()=>{show(head('Feature request or bug report')+`<div class="seg" style="margin:0">${[['idea','Feature request'],['bug','Bug report']].map(([k,t])=>`<button data-act="fbkind" data-k="${k}" aria-pressed="${fbKind===k}">${t}</button>`).join('')}</div>
+    <textarea class="txt area" id="fbin" maxlength="1000" aria-label="Details" placeholder="What would you like, or what went wrong?">${esc(drafts.fbin||'')}</textarea><p class="mute small">This goes to Collin with your name on it.</p><button class="btn" data-act="fbsend">Send</button>${base.fb===undefined?'':'<div id="fblist"></div>'}`);loadFeedback()},
+  fbkind:b=>{fbKind=b.dataset.k;dlg.querySelectorAll('[data-act=fbkind]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===fbKind))},
+  fbsend:async()=>{const x=$('#fbin').value.trim();if(!x)return toast('Write a few words first.');if(busy)return;busy=true
+    try{await call('',{action:'feedback',kind:fbKind,text:x});drafts.fbin='';close();toast('Sent. Thank you!');sync()}
+    catch(e){toast(e.status?e.message:'No signal right now. Your note is still here to send later.')}finally{busy=false}},
+  fbdone:async b=>{b.disabled=true;try{await call('',{action:'feedbackdone',id:b.dataset.id});await loadFeedback();sync()}catch{b.disabled=false;toast('No signal right now. Try again when you have a connection.')}},
+  post:async()=>{const x=$('#msgin').value.trim();if(!x)return toast('Write a message first.');if(busy)return;busy=true
+    try{board=(await call('',{action:'post',text:x})).msgs;drafts.msgin='';const el=$('#msgin');if(el){el.value='';el.blur()}drawBoard()}
+    catch(e){toast(e.status?e.message:'No signal right now. Your message is still here to post later.')}finally{busy=false}},
+  unpost:async b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}
+    try{board=(await call('',{action:'unpost',id:b.dataset.id})).msgs;drawBoard()}catch{toast('No signal right now. Try again when you have a connection.')}},
+  older:()=>{boardN+=20;drawBoard()},
   dur:b=>{readForm();F.m=Math.max(0,Math.min(1440,F.m+ +b.dataset.n));setDur()},
   setm:b=>{readForm();F.m=+b.dataset.n;setDur()},
   act:b=>{F.a=F.a===b.dataset.a?'':b.dataset.a;dlg.querySelectorAll('[data-act=act]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.a===F.a))},
@@ -787,7 +842,7 @@ const A={
 const setDur=()=>{$('#fh').value=Math.floor(F.m/60);$('#fm').value=F.m%60}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b&&!b.disabled)A[b.dataset.act]?.(b);else if(ev.target===dlg&&F?.mode!=='timer')close()})
 document.addEventListener('change',ev=>{if(ev.target.id==='target'){const v=Math.round(+ev.target.value);ev.target.blur();if(v>=1&&v<=8760)setGoals([...(view[me].goals||DEFAULTS)],v);else{toast('Pick a target between 1 and 8,760 hours.');render()}}})
-document.addEventListener('keydown',ev=>{if(ev.key==='Enter'){if(ev.target.id==='target')ev.target.blur();if(ev.target.id==='newpin')A.setpin()}})
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'){if(ev.target.id==='target')ev.target.blur();if(ev.target.id==='newpin')A.setpin();if(ev.target.id==='msgin'&&!ev.isComposing)A.post()}})
 document.addEventListener('toggle',ev=>{if(ev.target.id)opened[ev.target.id]=ev.target.open},true)
 document.addEventListener('submit',ev=>{ev.preventDefault();submitAuth()})
 dlg.addEventListener('close',()=>{F=null;if(me)render()})
@@ -797,8 +852,11 @@ document.addEventListener('touchstart',e=>{tx=e.target.closest('#cal')?e.touches
 document.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))shiftMonth(dx<0?1:-1)},{passive:true})
 month=nowMonth();if(auth?.token)enter(auth);render();sync()
 setInterval(tick,1000)
-setInterval(()=>{if(!document.hidden)sync()},20000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();sync();if(me&&tab==='friends')loadPeople()}})
+setInterval(()=>{if(document.hidden)return;sync();if(me&&tab==='friends')loadBoard()},20000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();sync();if(me&&tab==='friends'){loadPeople();loadBoard()}}})
+// Closing the keyboard can leave an iPhone page pushed up. Nothing outside #scr should ever be scrolled.
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches?.('input,textarea'))scrollTo(0,0)},60))
+document.addEventListener('input',ev=>{if(ev.target.id==='msgin'||ev.target.id==='fbin')drafts[ev.target.id]=ev.target.value})
 addEventListener('online',sync)
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 </script>
