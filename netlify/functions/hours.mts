@@ -185,8 +185,10 @@ async function state(s: Store, id: string, day: string) {
   }))).filter(Boolean)
   const list = (o: Record<string, string>) => Object.entries(o).filter(([k]) => !own(doc!.friends, k)).map(([k, name]) => ({ id: k, name }))
   const { entries, goals, target, timer, share, shareV, shareNote, inbox, waves, look, steps, stepKey, stepsAt, tz, name } = doc
+  const tickets: any[] = ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items
   const out = { id, name, doc: { entries, goals, target, timer, share, shareV, shareNote, inbox, waves, look, steps, stepKey, stepsAt, tz }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut),
-    ...(id === OWNER ? { fb: ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items.filter((m: any) => !m.done).length } : {}) }
+    ...(id === OWNER ? { fb: tickets.filter((m: any) => !m.done).length } : {}),
+    fbNew: tickets.filter((m: any) => fresh(m, id)).length }
   return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
 }
 
@@ -217,13 +219,18 @@ async function people(s: Store, id: string) {
 }
 
 // One message board for everyone with an account, and one list of requests and bug reports.
-// Everyone can read both. Only OWNER can answer a request, mark it done or delete it; done ones stay on the list.
+// Everyone can read both. A request is a small thread between the person who sent it and OWNER. Only OWNER can mark one
+// done or delete it. Done ones stay on the list, and a reply from the sender opens one again.
 const OWNER = "collin"
 const text = (v: unknown, max: number) => {
   const t = String(v ?? "").trim().replace(/\n{3,}/g, "\n\n").slice(0, max)
   if (!t) throw new Oops("Write a few words first.")
   return t
 }
+// A request's replies. Before v3.22 there was a single answer, "re", which becomes the first reply.
+const thread = (m: any): any[] => m.th ?? (m.re ? [{ id: "re", own: 1, name: "Collin", at: 0, x: m.re }] : [])
+// Is there a reply this person hasn't opened? newFor is "sender" or "owner".
+const fresh = (m: any, id: string) => m.newFor === "owner" ? id === OWNER : m.newFor === "sender" && m.by === id
 const noBoard = () => ({ msgs: [] as any[] }), noFeedback = () => ({ items: [] as any[] })
 async function shared(s: Store, id: string, body: any) {
   const stamp = async () => {
@@ -233,7 +240,9 @@ async function shared(s: Store, id: string, body: any) {
   }
   const gone = (list: any[]) => list.filter(m => !(m.id === body.id && (m.by === id || id === OWNER)))
   const feedback = async () => ({ owner: id === OWNER, items: ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items
-    .map((m: any) => ({ id: m.id, k: m.k, name: m.name, at: m.at, x: m.x, done: m.done ?? 0, re: m.re ?? "" })) })
+    .map((m: any) => ({ id: m.id, k: m.k, name: m.name, at: m.at, x: m.x, done: m.done ?? 0, mine: m.by === id, fresh: fresh(m, id),
+      re: thread(m).filter(r => r.own).at(-1)?.x ?? "", // for phones still on an older page
+      th: thread(m).map(r => ({ id: r.id, own: !!r.own, name: r.name, at: r.at, x: r.x, mine: id === OWNER || (!r.own && m.by === id) })) })) })
   const answer = async (fn: (m: any) => void) => {
     if (id !== OWNER) throw new Oops("Only Collin can do that.", 403)
     await update(s, "feedback", noFeedback, d => { const m = d.items.find((m: any) => m.id === body.id); if (m) fn(m) })
@@ -248,17 +257,43 @@ async function shared(s: Store, id: string, body: any) {
       return feedback()
     }
     case "feedbackdone": return answer(m => { m.done = body.done === false ? 0 : m.done || Date.now() })
-    case "feedbackreply": return answer(m => { m.re = String(body.text ?? "").trim().slice(0, 1000) })
+    case "feedbackreply": {
+      const { by, ...r } = { ...(await stamp()), own: id === OWNER ? 1 : 0, x: text(body.text, 1000) }
+      await update(s, "feedback", noFeedback, d => {
+        const m = d.items.find((m: any) => m.id === body.id)
+        if (!m) throw new Oops("That request was deleted.", 404)
+        if (by !== OWNER && by !== m.by) throw new Oops("Only Collin and the person who sent this can reply.", 403)
+        const th = thread(m)
+        if (th.length >= 100) throw new Oops("This conversation is full. Send a new request.")
+        m.th = [...th, r]; delete m.re
+        m.newFor = m.by === OWNER ? "" : by === OWNER ? "sender" : "owner"
+        if (by !== OWNER) m.done = 0
+      })
+      return feedback()
+    }
+    case "feedbackunreply":
+      await update(s, "feedback", noFeedback, d => {
+        const m = d.items.find((m: any) => m.id === body.id), th = m ? thread(m) : [], r = th.find(r => r.id === body.reply)
+        if (!r || !(id === OWNER || (!r.own && m.by === id))) return
+        if (r === th.at(-1) && m.newFor === (r.own ? "sender" : "owner")) m.newFor = ""
+        m.th = th.filter(x => x !== r); delete m.re
+      })
+      return feedback()
     case "feedbackdelete":
       if (id !== OWNER) throw new Oops("Only Collin can do that.", 403)
       await update(s, "feedback", noFeedback, d => { d.items = gone(d.items) })
       return feedback()
-    case "feedbacklist": return feedback()
+    case "feedbacklist": {
+      const list = await feedback() // still says what's new, once
+      if (body.seen === true && list.items.some((m: any) => m.fresh))
+        await update(s, "feedback", noFeedback, d => { for (const m of d.items) if (fresh(m, id)) m.newFor = "" })
+      return list
+    }
   }
   const { msgs } = (await s.get("board", { type: "json" })) ?? noBoard()
   return { msgs: msgs.slice(0, 100).map((m: any) => ({ id: m.id, name: m.name, at: m.at, x: m.x, mine: m.by === id || id === OWNER })) }
 }
-const SHARED = ["board", "post", "unpost", "feedback", "feedbackdone", "feedbackreply", "feedbackdelete", "feedbacklist"]
+const SHARED = ["board", "post", "unpost", "feedback", "feedbackdone", "feedbackreply", "feedbackunreply", "feedbackdelete", "feedbacklist"]
 
 async function newToken(s: Store, id: string) {
   const secret = randomBytes(24).toString("hex")

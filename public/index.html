@@ -177,7 +177,8 @@ summary:after{content:"";width:9px;height:9px;border:solid var(--mute);border-wi
 .msg div b{color:var(--ink);overflow-wrap:anywhere}
 .msg div button{margin:-10px 0 -10px auto;min-height:44px;padding:0 0 0 12px;color:var(--mute);font-weight:550;white-space:nowrap}
 .msg .tick{margin-left:auto;padding:2px 10px;border-radius:99px;background:var(--good);color:var(--ongood);font-weight:600;font-size:13px;white-space:nowrap}
-.msg .ans{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--raised)}
+.msg .ans{margin:8px 0 0;padding:8px 12px 10px;border-radius:12px;background:var(--raised)}
+.msg .ans.them{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .msg .two{margin-top:10px}
 .msg .two .mini{margin:0;padding:0 14px;color:var(--ongood);font-weight:600}
 .msg .two .mini.q{color:var(--ink)}
@@ -258,7 +259,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.21', YEAR=2027
+const VERSION='v3.22', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -467,7 +468,7 @@ function pageToday(){
   ${T&&!held&&live>300?`<p class="warnbox">Out over ${Math.floor(live/60)} hours. Forgot to stop? Tap Save and log activity, then fix the time.</p>`:''}
   <div class="acts">${T?`<button class="btn go stop" data-act="stop">Save and log activity</button>`:''}
   <button class="link add" data-act="manual">Add time without the timer</button></div>
-  ${notes()}${progress(me)}<div class="pills"><button data-act="news">Latest updates</button><button data-act="feedback">Feature request/bug report${base.fb?` (${base.fb})`:''}</button></div>${foot()}`
+  ${notes()}${progress(me)}<div class="pills"><button data-act="news">Latest updates</button><button data-act="feedback">${base.fbNew&&base.fb!==undefined?`Requests and bugs (${base.fbNew} new repl${base.fbNew>1?'ies':'y'})`:`Feature request/bug report${base.fb?` (${base.fb})`:''}`}</button></div>${foot()}`
 }
 // The year as fine rings inside the goal ring: one per week, spaced by hours, closing in on the edge at the target
 function yearRings(){
@@ -487,7 +488,8 @@ function notes(){
   const inb=Object.values(view.me.inbox).map(i=>`<div class="note"><p><b>${esc(i.name)}</b> says you two were outside together ${i.parts[0].d===today()?'today':'on '+nice(i.parts[0].d,{weekday:'long',month:'long',day:'numeric'})} for <b>${fmt(i.parts.reduce((a,x)=>a+x.m,0))}</b>${i.a?` (${esc(i.a.toLowerCase())})`:''}. Add it to your time?</p><div class="two"><button class="mini" data-act="take" data-id="${esc(i.id)}">Add it</button><button class="mini q" data-act="drop" data-id="${esc(i.id)}">No thanks</button></div></div>`)
   const wv=Object.keys(view.me.waves).map(k=>base.friends.find(f=>f.id===k)).filter(Boolean).map(f=>`<div class="note"><p><b>${esc(f.name)}</b> waved at you.</p><div class="two">${f.waved?'':`<button class="mini" data-act="wave" data-p="${f.id}">Wave back</button>`}<button class="mini q" data-act="seen" data-p="${f.id}">Got it</button></div></div>`)
   const sn=view.me.shareNote?`<div class="note"><p><b>New: friends can see your tree</b> and which days you got out this week. Never your hours. You can change it any time on the Friends page.</p><div class="two"><button class="mini" data-act="noted">Sounds good</button><button class="mini q" data-act="unshare">Turn them off</button></div></div>`:''
-  return sn+reqs()+inb.join('')+wv.join('')}
+  const fn=base.fbNew&&base.fb===undefined?`<div class="note"><p><b>Collin</b> replied to ${base.fbNew>1?'requests you sent':'a request you sent'}.</p><div class="two"><button class="mini" data-act="feedback">Read ${base.fbNew>1?'them':'it'}</button></div></div>`:''
+  return sn+fn+reqs()+inb.join('')+wv.join('')}
 const reqs=()=>base.reqIn.map(q=>`<div class="note"><p><b>${esc(q.name)}</b> wants to be friends.</p><div class="two"><button class="mini" data-act="accept" data-p="${q.id}">Accept</button><button class="mini q" data-act="unfriend" data-p="${q.id}">No thanks</button></div></div>`).join('')
 function friendTree(f){                   // no scale, no numbers. Its size follows the calendar, the same for everyone
   if(!f.rings?.length)return `<svg class="t" viewBox="-26 -26 52 52" aria-hidden="true">${seed}</svg>`
@@ -510,30 +512,33 @@ async function loadBoard(){const as=auth;let r=null
   if(JSON.stringify(board)!==was)drawBoard()}
 // What the Latest updates button shows, newest first. Add a line here with every release people would notice.
 const UPDATES=[
-  ['January 1',['Trees have a new look. Rings change color with the seasons, and friends\' trees grow bigger through the year.','Friends can see your tree and which days you got out this week, unless you turn that off. If you\'d already changed your sharing switches, yours stay as they were.','Collin and Emily can each have a ring on the family frame, with a switch in Settings. It\'s off for Emily until she turns it on.']],
+  ['January 1',['Requests and bug reports are now conversations. You can reply on ones you sent, and your home page tells you when Collin answers.','Trees have a new look. Rings change color with the seasons, and friends\' trees grow bigger through the year.','Friends can see your tree and which days you got out this week, unless you turn that off. If you\'d already changed your sharing switches, yours stay as they were.','Collin and Emily can each have a ring on the family frame, with a switch in Settings. It\'s off for Emily until she turns it on.']],
   ['December 30',['Everyone can see feature requests and bug reports, with responses from Collin and what\'s done.','Message board on the Friends page.','Latest updates, and a place to send feature requests and bug reports.','Tap the big circle to start, pause and resume your time.','"Save and log activity" ends your time and saves it.','The bottom bar stays put when you scroll.']],
   ['December 29',['Weekly progress rings on the Stats page.','The Friends page lists everyone, so you can add people with a tap.']],
   ['December 28',['Optional step counts from Apple Health.','Add or remove who was with you after saving.']],
   ['December 26',['Private accounts, friends and waves.','Five color palettes in dark and light.','Thousand Hours is born.']]]
 let fbKind='idea'
-// Requests and bug reports, newest first. Everyone sees the list; only the app's owner gets the buttons.
+// Requests and bug reports, newest first. Everyone can read them; only the person who sent one and the app's owner can reply.
 let fb=null,fbOpen=''
 function fbItem(i){
-  const edit=fb.owner&&fbOpen===i.id,re=drafts['re-'+i.id]??i.re
-  return `<div class="msg"><div><b>${i.k==='bug'?'Bug':'Request'}</b>${esc(i.name)}, ${when(i.at)}${i.done?`<span class="tick">Done ${nice(ymd(new Date(i.done)),{month:'short',day:'numeric'})}</span>`:''}</div><p>${esc(i.x)}</p>${
-    edit?`<textarea class="txt area re" id="fbre" data-id="${esc(i.id)}" maxlength="1000" aria-label="Your response" placeholder="Your response, visible to everyone">${esc(re)}</textarea>`
-    :i.re?`<p class="ans"><b>Collin:</b> ${esc(i.re)}</p>`:''}${
-    !fb.owner?'':`<div class="two">${edit?`<button class="mini" data-act="fbsave" data-id="${esc(i.id)}">Save response</button><button class="mini q" data-act="fbreply" data-id="">Cancel</button><button class="mini q" data-act="fbdel" data-id="${esc(i.id)}">Delete request</button>`
-    :`<button class="mini q" data-act="fbreply" data-id="${esc(i.id)}">${i.re?'Edit response':'Respond'}</button><button class="mini${i.done?' q':''}" data-act="fbdone" data-id="${esc(i.id)}" data-done="${i.done?'':1}">${i.done?'Reopen':'Mark done'}</button>`}</div>`}</div>`}
+  const can=fb.owner||i.mine,edit=can&&fbOpen===i.id,re=drafts['re-'+i.id]||''
+  const tag=i.fresh?'<span class="tick">New reply</span>':i.done?`<span class="tick">Done ${nice(ymd(new Date(i.done)),{month:'short',day:'numeric'})}</span>`:''
+  return `<div class="msg${i.fresh?' fresh':''}"><div><b>${i.k==='bug'?'Bug':'Request'}</b>${esc(i.name)}, ${when(i.at)}${tag}</div><p>${esc(i.x)}</p>${
+    i.th.map(r=>`<blockquote class="ans${r.own?'':' them'}"><div><b>${esc(r.name)}</b>${r.at?when(r.at):''}${r.mine?`<button data-act="fbunreply" data-id="${esc(i.id)}" data-r="${esc(r.id)}">Delete</button>`:''}</div><p>${esc(r.x)}</p></blockquote>`).join('')}${
+    edit?`<textarea class="txt area re" id="fbre" data-id="${esc(i.id)}" maxlength="1000" aria-label="Your reply" placeholder="${i.done&&!fb.owner?'Still not right? Replying opens this again.':'Your reply, visible to everyone'}">${esc(re)}</textarea>`
+    :''}${
+    !can?'':`<div class="two">${edit?`<button class="mini" data-act="fbsave" data-id="${esc(i.id)}">Send reply</button><button class="mini q" data-act="fbreply" data-id="">Cancel</button>${fb.owner?`<button class="mini q" data-act="fbdel" data-id="${esc(i.id)}">Delete request</button>`:''}`
+    :`<button class="mini q" data-act="fbreply" data-id="${esc(i.id)}">Reply</button>${!fb.owner?'':`<button class="mini${i.done?' q':''}" data-act="fbdone" data-id="${esc(i.id)}" data-done="${i.done?'':1}">${i.done?'Reopen':'Mark done'}</button>`}`}</div>`}</div>`}
 function drawFeedback(){const el=$('#fblist');if(!el)return
   if(!fb){el.innerHTML=`<p class="mute">${fb===null?'Loading requests…':"Couldn't load the list. Try again when you have a connection."}</p>`;return}
   const todo=fb.items.filter(i=>!i.done),done=fb.items.filter(i=>i.done).sort((a,b)=>b.done-a.done)
   el.innerHTML=`<h2>Open (${todo.length})</h2>${todo.map(fbItem).join('')||'<p class="mute" style="margin-top:6px">Nothing open right now.</p>'}${done.length?`<h2 style="margin-top:20px">Done (${done.length})</h2>${done.map(fbItem).join('')}`:''}`}
 async function loadFeedback(){const as=auth;let r=null
-  try{r=await call('',{action:'feedbacklist'})}catch{}
+  try{r=await call('',{action:'feedbacklist',seen:true})}catch{}
   if(auth!==as)return
   if(r||!fb)fb=r||false
-  drawFeedback()}
+  drawFeedback()
+  if(r&&r.items.some(i=>i.fresh)){$('#fblist .fresh')?.scrollIntoView({block:'center'});sync()}}   // seen now, so the home page can stop saying so
 async function fbAct(b,body,ok){           // the server answers every change with the fresh list
   if(busy)return;busy=true;b.disabled=true
   try{fb=await call('',body);ok?.();drawFeedback();sync()}
@@ -869,7 +874,8 @@ const A={
   fbsend:b=>{const x=$('#fbin').value.trim();if(!x)return toast('Write a few words first.')
     fbAct(b,{action:'feedback',kind:fbKind,text:x},()=>{b.disabled=false;drafts.fbin='';$('#fbin').value='';toast('Sent. Thank you!')})},
   fbreply:b=>{if(fbOpen)delete drafts['re-'+fbOpen];fbOpen=b.dataset.id;drawFeedback();$('#fbre')?.focus()},
-  fbsave:b=>{const id=b.dataset.id;fbAct(b,{action:'feedbackreply',id,text:$('#fbre').value},()=>{delete drafts['re-'+id];fbOpen=''})},
+  fbsave:b=>{const id=b.dataset.id;fbAct(b,{action:'feedbackreply',id,text:$('#fbre').value.trim()},()=>{delete drafts['re-'+id];fbOpen=''})},
+  fbunreply:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}fbAct(b,{action:'feedbackunreply',id:b.dataset.id,reply:b.dataset.r})},
   fbdone:b=>fbAct(b,{action:'feedbackdone',id:b.dataset.id,done:!!b.dataset.done}),
   fbdel:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}
     const id=b.dataset.id;fbAct(b,{action:'feedbackdelete',id},()=>{delete drafts['re-'+id];fbOpen=''})},
