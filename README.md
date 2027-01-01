@@ -7,6 +7,8 @@ A tracker for spending 1,000 hours outside in 2027. One page (`public/index.html
   There's no email reset; anyone still signed in can change their PIN under Settings.
 - **Private by default:** the server only sends you your own hours. Friends (both people have to agree) see at most
   "outside right now", "got outside today", which days they got out this week, and a tree picture, each with its own switch. See `friendCard()`.
+- **Family frame:** `/api/frame` gives the wall dashboard (repo `family-dashboard`) combined minutes and goals for today, the month and the year.
+  Only `collin` and `emily` can be counted, each with a switch in Settings (`share.frame`; Emily's starts off). It needs no sign-in, so it only ever returns sums.
 - **Finding friends:** the Friends page lists everyone with an account, names only. A request does nothing until the other person accepts.
 - **Outside together:** tagging a friend sends them a note; nothing is added to their time unless they accept it.
 - **Timer:** the home circle starts, pauses and resumes. "Save and log activity" opens the save screen. Paused time isn't counted,

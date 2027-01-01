@@ -12,7 +12,7 @@ type Store = ReturnType<typeof store>
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { "cache-control": "no-store" } })
 class Oops extends Error { status: number; constructor(m: string, status = 400) { super(m); this.status = status } }
 
-const DEFAULTS_SHARE = { now: true, today: true, week: false, tree: false }
+const DEFAULTS_SHARE: { now: boolean; today: boolean; week: boolean; tree: boolean; frame?: boolean } = { now: true, today: true, week: false, tree: false }
 const blank = () => ({
   name: "", entries: {} as Record<string, any>, goals: null as number[] | null, target: 1000, timer: null as any,
   share: { ...DEFAULTS_SHARE }, friends: {} as Record<string, number>, reqIn: {} as Record<string, string>,
@@ -102,7 +102,12 @@ function apply(doc: Doc, op: any) {
       doc.target = int(op.target, 1, 8760) ?? doc.target
       break
     }
-    case "share": doc.share = { now: !!op.share?.now, today: !!op.share?.today, week: !!op.share?.week, tree: !!op.share?.tree }; break
+    case "share": {
+      // A phone running an older copy of the page doesn't know about "frame", so leave it as it was.
+      const frame = op.share?.frame === undefined ? doc.share.frame : !!op.share.frame
+      doc.share = { now: !!op.share?.now, today: !!op.share?.today, week: !!op.share?.week, tree: !!op.share?.tree, ...(frame === undefined ? {} : { frame }) }
+      break
+    }
     case "look": if (/^[a-z]{2,20}$/.test(op.look?.pal) && ["dark", "light", "auto"].includes(op.look?.mode)) doc.look = { pal: op.look.pal, mode: op.look.mode }; break
     case "tz": { const z = String(op.tz ?? "").slice(0, 60); if (z && dayIn(z)) doc.tz = z; break }
     case "drop": if (ID.test(op.id)) delete doc.inbox[op.id]; break
@@ -168,6 +173,31 @@ async function state(s: Store, id: string, day: string) {
   const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves, look, steps, stepKey, stepsAt, tz }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut),
     ...(id === OWNER ? { fb: ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items.filter((m: any) => !m.done).length } : {}) }
   return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
+}
+
+// The family frame on the wall: one combined total for the people below who have it switched on.
+// No sign-in, because the frame's own page has none. So: sums only, never one person's numbers, entries or notes.
+// Collin is on unless he turns it off. Emily is off until she turns it on.
+const FRAME = ["collin", "emily"]
+const PLAN = [1, 1, 2, 3, 4, 5, 5, 4, 3, 2, 2, 1].map(h => h * 60) // same as DEFAULTS in index.html
+async function frame(s: Store) {
+  const day = dayIn("America/Detroit"), [y, m] = day.split("-").map(Number)
+  const sum = () => ({ done: 0, goal: 0 }), out = { day, names: [] as string[], today: sum(), month: sum(), year: sum() }
+  for (const id of FRAME) {
+    const d = await load(s, id)
+    if (!d || !(d.share.frame ?? id === OWNER)) continue
+    out.names.push(d.name)
+    const goal = (d.goals ?? PLAN)[m - 1]
+    out.today.goal += goal
+    out.month.goal += goal * new Date(Date.UTC(y, m, 0)).getUTCDate()
+    out.year.goal += d.target * 60
+    for (const e of Object.values(d.entries)) {
+      if (e.d === day) out.today.done += e.m
+      if (e.d.startsWith(day.slice(0, 7))) out.month.done += e.m
+      if (e.d.startsWith(day.slice(0, 4))) out.year.done += e.m
+    }
+  }
+  return out
 }
 
 // Everyone with an account, for the Friends page. Names only, and only for people who are signed in.
@@ -322,6 +352,12 @@ export default async (req: Request) => {
   const s = store(), url = new URL(req.url)
   try {
     if (url.pathname.startsWith("/api/steps/")) return json(await addSteps(s, req, url.pathname.slice(11)))
+    if (url.pathname === "/api/frame") {
+      if (req.method !== "GET") throw new Oops("method not allowed", 405)
+      const r = json(await frame(s))
+      r.headers.set("access-control-allow-origin", "*")
+      return r
+    }
     if (req.method !== "GET" && req.method !== "POST") throw new Oops("method not allowed", 405)
     const body: any = req.method === "POST" ? await req.json().catch(() => null) : {}
     if (!body) throw new Oops("bad request")
@@ -353,4 +389,4 @@ export default async (req: Request) => {
   }
 }
 
-export const config: Config = { path: ["/api/hours", "/api/steps/*"] }
+export const config: Config = { path: ["/api/hours", "/api/steps/*", "/api/frame"] }
