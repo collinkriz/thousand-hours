@@ -12,7 +12,7 @@ type Store = ReturnType<typeof store>
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { "cache-control": "no-store" } })
 class Oops extends Error { status: number; constructor(m: string, status = 400) { super(m); this.status = status } }
 
-const DEFAULTS_SHARE: { now: boolean; today: boolean; week: boolean; tree: boolean; frame?: boolean } = { now: true, today: true, week: false, tree: false }
+const DEFAULTS_SHARE: { now: boolean; today: boolean; week: boolean; tree: boolean; ring?: boolean } = { now: true, today: true, week: false, tree: false }
 const blank = () => ({
   name: "", entries: {} as Record<string, any>, goals: null as number[] | null, target: 1000, timer: null as any,
   share: { ...DEFAULTS_SHARE }, friends: {} as Record<string, number>, reqIn: {} as Record<string, string>,
@@ -103,9 +103,9 @@ function apply(doc: Doc, op: any) {
       break
     }
     case "share": {
-      // A phone running an older copy of the page doesn't know about "frame", so leave it as it was.
-      const frame = op.share?.frame === undefined ? doc.share.frame : !!op.share.frame
-      doc.share = { now: !!op.share?.now, today: !!op.share?.today, week: !!op.share?.week, tree: !!op.share?.tree, ...(frame === undefined ? {} : { frame }) }
+      // A phone running an older copy of the page doesn't know about "ring", so leave it as it was.
+      const ring = op.share?.ring === undefined ? doc.share.ring : !!op.share.ring
+      doc.share = { now: !!op.share?.now, today: !!op.share?.today, week: !!op.share?.week, tree: !!op.share?.tree, ...(ring === undefined ? {} : { ring }) }
       break
     }
     case "look": if (/^[a-z]{2,20}$/.test(op.look?.pal) && ["dark", "light", "auto"].includes(op.look?.mode)) doc.look = { pal: op.look.pal, mode: op.look.mode }; break
@@ -175,29 +175,23 @@ async function state(s: Store, id: string, day: string) {
   return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
 }
 
-// The family frame on the wall: one combined total for the people below who have it switched on.
-// No sign-in, because the frame's own page has none. So: sums only, never one person's numbers, entries or notes.
-// Collin is on unless he turns it off. Emily is off until she turns it on.
+// The family frame on the wall: one ring each for the two people below, today and this month only.
+// No sign-in, because the frame asks for it from another site. So: totals and goals, never entries, notes or days.
+// Collin is on unless he turns it off. Emily is off until she turns on "ring" herself. An earlier switch, "frame",
+// only ever agreed to a combined total, so it doesn't count here.
 const FRAME = ["collin", "emily"]
 const PLAN = [1, 1, 2, 3, 4, 5, 5, 4, 3, 2, 2, 1].map(h => h * 60) // same as DEFAULTS in index.html
 async function frame(s: Store) {
-  const day = dayIn("America/Detroit"), [y, m] = day.split("-").map(Number)
-  const sum = () => ({ done: 0, goal: 0 }), out = { day, names: [] as string[], today: sum(), month: sum(), year: sum() }
+  const day = dayIn("America/Detroit"), [y, m] = day.split("-").map(Number), people: any[] = []
   for (const id of FRAME) {
     const d = await load(s, id)
-    if (!d || !(d.share.frame ?? id === OWNER)) continue
-    out.names.push(d.name)
-    const goal = (d.goals ?? PLAN)[m - 1]
-    out.today.goal += goal
-    out.month.goal += goal * new Date(Date.UTC(y, m, 0)).getUTCDate()
-    out.year.goal += d.target * 60
-    for (const e of Object.values(d.entries)) {
-      if (e.d === day) out.today.done += e.m
-      if (e.d.startsWith(day.slice(0, 7))) out.month.done += e.m
-      if (e.d.startsWith(day.slice(0, 4))) out.year.done += e.m
-    }
+    if (!d) continue
+    if (!(d.share.ring ?? id === OWNER)) { people.push({ name: d.name, off: true }); continue }
+    const goal = (d.goals ?? PLAN)[m - 1], es = Object.values(d.entries)
+    const sum = (k: string) => es.reduce((a, e) => a + (e.d.startsWith(k) ? e.m : 0), 0)
+    people.push({ name: d.name, today: { done: sum(day), goal }, month: { done: sum(day.slice(0, 7)), goal: goal * new Date(Date.UTC(y, m, 0)).getUTCDate() } })
   }
-  return out
+  return { day, people }
 }
 
 // Everyone with an account, for the Friends page. Names only, and only for people who are signed in.

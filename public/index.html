@@ -258,7 +258,7 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.19', YEAR=2027
+const VERSION='v3.20', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
@@ -493,7 +493,7 @@ async function loadBoard(){const as=auth;let r=null
   if(JSON.stringify(board)!==was)drawBoard()}
 // What the Latest updates button shows, newest first. Add a line here with every release people would notice.
 const UPDATES=[
-  ['January 1',['Collin and Emily can add their time to the rings on the family frame, with a switch in Settings. It\'s off for Emily until she turns it on.']],
+  ['January 1',['Collin and Emily can each have a ring on the family frame, with a switch in Settings. It\'s off for Emily until she turns it on.']],
   ['December 30',['Everyone can see feature requests and bug reports, with responses from Collin and what\'s done.','Message board on the Friends page.','Latest updates, and a place to send feature requests and bug reports.','Tap the big circle to start, pause and resume your time.','"Save and log activity" ends your time and saves it.','The bottom bar stays put when you scroll.']],
   ['December 29',['Weekly progress rings on the Stats page.','The Friends page lists everyone, so you can add people with a tap.']],
   ['December 28',['Optional step counts from Apple Health.','Add or remove who was with you after saving.']],
@@ -666,11 +666,11 @@ function stepSettings(){
     <p class="mute small">Your link can only add steps to your account. Keep it to yourself, and use a different one for each person.</p></details>
   <button class="btn warn" data-act="stepsoff">Turn off steps</button></section>`}
 // The wall frame at home. Only these two accounts can be on it; see frame() on the server.
-const frameOn=()=>view.me.share.frame??auth.id==='collin'
+const frameOn=()=>view.me.share.ring??auth.id==='collin'
 function frameSettings(){
   if(!['collin','emily'].includes(auth.id))return ''
   const other=auth.id==='collin'?'Emily':'Collin'
-  return `<section><h2>Family frame</h2><button class="tog" data-act="frame" aria-pressed="${frameOn()}"><span>Add my time to the frame<small>The frame shows one combined total for today, this month and this year. ${other} could work out your part from it, and anyone with the frame's link can see the total.</small></span><i></i></button></section>`}
+  return `<section><h2>Family frame</h2><button class="tog" data-act="frame" aria-pressed="${frameOn()}"><span>Show my ring on the frame<small>Your own time outside, today and this month, next to your goal. ${other} and anyone who sees the frame can read it, and so can anyone with its link. Never your notes or what you did.</small></span><i></i></button></section>`}
 function pageSettings(){
   const g=view[me].goals||DEFAULTS,dm=i=>new Date(YEAR,i+1,0).getDate(),sum=g.reduce((a,x,i)=>a+x*dm(i),0),l=lookNow(),m=modeOf(l)
   return `<h1>Settings</h1>
@@ -819,7 +819,7 @@ const A={
     if(i.parts.some(x=>mins(me,x.d)+x.m>1440))return toast('That adds up to more than 24 hours in one day.')
     send(...i.parts.map((x,k)=>({t:'put',e:{id:i.id.slice(0,50)+'-t'+k,d:x.d,m:x.m,s:x.s,a:i.a,n:'',w:i.name}})),{t:'drop',id:i.id});toast('Added to your time.')},
   share:b=>send({t:'share',share:{...view.me.share,[b.dataset.k]:!view.me.share[b.dataset.k]}}),
-  frame:()=>{const on=!frameOn();send({t:'share',share:{...view.me.share,frame:on}});toast(on?'Your time is on the frame.':'Your time is off the frame.')},
+  frame:()=>{const on=!frameOn();send({t:'share',share:{...view.me.share,ring:on}});toast(on?'Your ring is on the frame.':'Your ring is off the frame.')},
   setpin:()=>{const v=$('#newpin').value;if(v.length<4)return toast('Use a PIN with at least 4 digits.');ask({action:'pin',pin:v},'PIN changed. Other phones will need to sign in again.')},
   stepson:()=>ask({action:'stepson',tz:zone()}),
   stepsoff:b=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='This removes your saved steps. Tap again to turn off';return}ask({action:'stepsoff'},'Steps are off.')},
