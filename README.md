@@ -6,7 +6,8 @@ A tracker for spending 1,000 hours outside in 2027. One page (`public/index.html
 - **Accounts:** a name and a PIN. The PIN is stored hashed, and eight wrong tries locks sign-in for 10 minutes.
   There's no email reset; anyone still signed in can change their PIN under Settings.
 - **Private by default:** the server only sends you your own hours. Friends (both people have to agree) see at most
-  "outside right now", "got outside today", which days they got out this week, and a tree picture, each with its own switch. See `friendCard()`.
+  "outside right now", "got outside today", which days they got out this week, and a tree picture, each with its own switch, all on to start. See `friendCard()`.
+- **Trees:** one ring per week, colored by season. A friend's tree is sized by the calendar, not by hours, so it gives nothing away.
 - **Family frame:** `/api/frame` gives the wall dashboard (repo `family-dashboard`) each person's minutes and goal for today and the month.
   Only `collin` and `emily`, each with a switch in Settings (`share.ring`; Emily's starts off). It needs no sign-in, so it never returns entries or notes.
 - **Finding friends:** the Friends page lists everyone with an account, names only. A request does nothing until the other person accepts.

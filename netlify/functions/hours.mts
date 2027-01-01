@@ -12,10 +12,13 @@ type Store = ReturnType<typeof store>
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { "cache-control": "no-store" } })
 class Oops extends Error { status: number; constructor(m: string, status = 400) { super(m); this.status = status } }
 
-const DEFAULTS_SHARE: { now: boolean; today: boolean; week: boolean; tree: boolean; ring?: boolean } = { now: true, today: true, week: false, tree: false }
+const DEFAULTS_SHARE: { now: boolean; today: boolean; week: boolean; tree: boolean; ring?: boolean } = { now: true, today: true, week: true, tree: true }
 const blank = () => ({
   name: "", entries: {} as Record<string, any>, goals: null as number[] | null, target: 1000, timer: null as any,
-  share: { ...DEFAULTS_SHARE }, friends: {} as Record<string, number>, reqIn: {} as Record<string, string>,
+  share: { ...DEFAULTS_SHARE },
+  // shareV 0: made before "week" and "tree" were on by default, and not moved over yet. shareNote 1: tell them it changed.
+  shareV: 0, shareNote: 0,
+  friends: {} as Record<string, number>, reqIn: {} as Record<string, string>,
   reqOut: {} as Record<string, string>, inbox: {} as Record<string, any>, waves: {} as Record<string, string>,
   look: {} as { pal?: string; mode?: string },
   // Daily step counts sent by an iPhone Shortcut. stepKey only allows adding steps, nothing else.
@@ -106,8 +109,17 @@ function apply(doc: Doc, op: any) {
       // A phone running an older copy of the page doesn't know about "ring", so leave it as it was.
       const ring = op.share?.ring === undefined ? doc.share.ring : !!op.share.ring
       doc.share = { now: !!op.share?.now, today: !!op.share?.today, week: !!op.share?.week, tree: !!op.share?.tree, ...(ring === undefined ? {} : { ring }) }
+      doc.shareV = 1
       break
     }
+    // Sent once by the page that can show the note, so nobody starts sharing more without being told.
+    // Only accounts still on the old starting switches change; any other combination was somebody's choice.
+    case "newshare":
+      if (doc.shareV) break
+      if (doc.share.now && doc.share.today && !doc.share.week && !doc.share.tree) { doc.share = { ...doc.share, week: true, tree: true }; doc.shareNote = 1 }
+      doc.shareV = 1
+      break
+    case "noted": doc.shareNote = 0; break
     case "look": if (/^[a-z]{2,20}$/.test(op.look?.pal) && ["dark", "light", "auto"].includes(op.look?.mode)) doc.look = { pal: op.look.pal, mode: op.look.mode }; break
     case "tz": { const z = String(op.tz ?? "").slice(0, 60); if (z && dayIn(z)) doc.tz = z; break }
     case "drop": if (ID.test(op.id)) delete doc.inbox[op.id]; break
@@ -150,7 +162,10 @@ function friendCard(id: string, d: Doc, me: string, day: string) {
     // Scaled to fill the picture, so it never shows how close anyone is to their target.
     const all = Object.values(wk).reduce((a, b) => a + b, 0)
     let sum = 0
-    out.rings = Object.keys(wk).map(Number).sort((a, b) => a - b).map(n => Math.round(Math.sqrt((sum += wk[n]) / all) * 100) / 100)
+    const ns = Object.keys(wk).map(Number).sort((a, b) => a - b)
+    out.rings = ns.map(n => Math.round(Math.sqrt((sum += wk[n]) / all) * 1000) / 1000)
+    // 0 winter to 3 fall, by each week's Wednesday. Same dates as seasonOf() in index.html.
+    out.seasons = ns.map(n => { const d = new Date((n * 7 - 1) * 864e5).toISOString().slice(5, 10); return d < "03-20" || d >= "12-21" ? 0 : d < "06-21" ? 1 : d < "09-22" ? 2 : 3 })
   }
   return out
 }
@@ -169,8 +184,8 @@ async function state(s: Store, id: string, day: string) {
     return d && own(d.friends, id) ? friendCard(f, d, id, day) : null
   }))).filter(Boolean)
   const list = (o: Record<string, string>) => Object.entries(o).filter(([k]) => !own(doc!.friends, k)).map(([k, name]) => ({ id: k, name }))
-  const { entries, goals, target, timer, share, inbox, waves, look, steps, stepKey, stepsAt, tz, name } = doc
-  const out = { id, name, doc: { entries, goals, target, timer, share, inbox, waves, look, steps, stepKey, stepsAt, tz }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut),
+  const { entries, goals, target, timer, share, shareV, shareNote, inbox, waves, look, steps, stepKey, stepsAt, tz, name } = doc
+  const out = { id, name, doc: { entries, goals, target, timer, share, shareV, shareNote, inbox, waves, look, steps, stepKey, stepsAt, tz }, friends, reqIn: list(doc.reqIn), reqOut: list(doc.reqOut),
     ...(id === OWNER ? { fb: ((await s.get("feedback", { type: "json" })) ?? noFeedback()).items.filter((m: any) => !m.done).length } : {}) }
   return { v: sha(JSON.stringify(out)).slice(0, 24), ...out }
 }
@@ -260,7 +275,7 @@ async function signup(s: Store, body: any) {
   // Version 1 kept Emily's and Erin's hours under their bare names. Carry those over.
   const old: any = ["emily", "erin"].includes(id) ? await s.get(id, { type: "json" }) : null
   const keep = old ? { entries: old.entries ?? {}, goals: old.goals ?? null, target: old.target ?? 1000, timer: old.timer ?? null } : {}
-  await update(s, "u/" + id, blank, d => { Object.assign(d, keep, { name }) })
+  await update(s, "u/" + id, blank, d => { Object.assign(d, keep, { name, shareV: 1 }) })
   if (old) await s.delete(id)
   return id
 }

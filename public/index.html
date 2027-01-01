@@ -20,7 +20,7 @@
 @font-face{font-family:'National Park';src:url(/fonts/national-park.woff2) format('woff2');font-weight:200 800;font-display:swap}
 /* Color roles. applyLook() sets bg, ink, accent, onaccent, good, ongood, lite, warm, pop and sky from PALETTES;
    everything else is mixed from those, so every page follows the chosen palette and mode. Don't hard-code colors below. */
-:root{--bg:#283523;--ink:#FBF1ED;--accent:#DD5A54;--onaccent:#fff;--good:#69752A;--ongood:#fff;--lite:#AEB968;--warm:#F2A19A;--pop:#EDBFB2;--onpop:#283523;--sky:#86A9E4;
+:root{--bg:#283523;--ink:#FBF1ED;--accent:#DD5A54;--onaccent:#fff;--good:#69752A;--ongood:#fff;--lite:#AEB968;--warm:#F2A19A;--pop:#EDBFB2;--onpop:#283523;--sky:#86A9E4;--fall:#F2B48A;
 --surface:color-mix(in srgb,var(--ink) 7%,var(--bg));--raised:color-mix(in srgb,var(--ink) 13%,var(--bg));--line:color-mix(in srgb,var(--ink) 17%,var(--bg));--edge:color-mix(in srgb,var(--ink) 38%,var(--bg));--mute:color-mix(in srgb,var(--ink) 80%,var(--bg));--part:color-mix(in srgb,var(--good) 48%,var(--bg));
 --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 :root[data-mode=light]{--surface:color-mix(in srgb,var(--pop) 20%,var(--bg));--raised:color-mix(in srgb,var(--pop) 42%,var(--bg));--part:color-mix(in srgb,var(--good) 38%,var(--bg))}
@@ -258,12 +258,12 @@ dialog::backdrop{background:#000000a6}
 <script>
 'use strict'
 // ---------- setup ----------
-const VERSION='v3.20', YEAR=2027
+const VERSION='v3.21', YEAR=2027
 const DEFAULTS=[1,1,2,3,4,5,5,4,3,2,2,1].map(h=>h*60)   // minutes a day, by month
 // Each palette has the same roles in dark and light. swatch order: background, accent, goal met, pale, sky
 const PALETTES={
-  dogwood:{name:'Dogwood',dark:{bg:'#283523',ink:'#FBF1ED',accent:'#DD5A54',onaccent:'#FFFFFF',good:'#69752A',lite:'#AEB968',warm:'#F2A19A',pop:'#EDBFB2',sky:'#86A9E4'},
-    light:{bg:'#FFFFFF',ink:'#283523',accent:'#DD5A54',onaccent:'#FFFFFF',good:'#67732A',lite:'#737F2E',warm:'#B23C37',pop:'#EDBFB2',sky:'#608ED8'}},
+  dogwood:{name:'Dogwood',dark:{bg:'#283523',ink:'#FBF1ED',accent:'#DD5A54',onaccent:'#FFFFFF',good:'#69752A',lite:'#AEB968',warm:'#F2A19A',pop:'#EDBFB2',sky:'#86A9E4',fall:'#F2B48A'},
+    light:{bg:'#FFFFFF',ink:'#283523',accent:'#DD5A54',onaccent:'#FFFFFF',good:'#67732A',lite:'#737F2E',warm:'#B23C37',pop:'#EDBFB2',sky:'#608ED8',fall:'#F0B080'}},
   sunset:{name:'Mountain sunset',dark:{bg:'#38404A',ink:'#F8F0ED',accent:'#D0836C',onaccent:'#1F1713',good:'#736F37',lite:'#C6C187',warm:'#F2B7A5',pop:'#F0D7CF',sky:'#B6B7B9'},
     light:{bg:'#FFFFFF',ink:'#2F363E',accent:'#975C4B',onaccent:'#FFFFFF',good:'#625E2E',lite:'#625E2E',warm:'#8F4B39',pop:'#F0D7CF',sky:'#616B76'}},
   lake:{name:'Lake morning',dark:{bg:'#15303D',ink:'#EEF5F5',accent:'#E0A458',onaccent:'#201808',good:'#2F7A69',lite:'#84CDB8',warm:'#F2BE85',pop:'#BFDCE3',sky:'#7FB8D6'},
@@ -294,7 +294,7 @@ const DAYS=dayNo(LAST)+1
 const weekStart=d=>add(d,-D(d).getDay())
 
 // ---------- data: server copy + a queue of unsent changes, replayed on top ----------
-const blank=()=>({entries:{},goals:null,target:1000,timer:null,share:{now:true,today:true,week:false,tree:false},inbox:{},waves:{},look:{},steps:{},stepKey:'',stepsAt:0,tz:''})
+const blank=()=>({entries:{},goals:null,target:1000,timer:null,share:{now:true,today:true,week:true,tree:true},shareV:0,shareNote:0,inbox:{},waves:{},look:{},steps:{},stepKey:'',stepsAt:0,tz:''})
 const noBase=()=>({v:'',doc:{},friends:[],reqIn:[],reqOut:[]})
 let auth=ls.get('auth',null), me=null, base=noBase(), queue=[], view={}
 let tab='today', month=null, online=true, syncing=false, C={}, mode='signup', formErr='', busy=false
@@ -311,7 +311,9 @@ function apply(doc,o){
   else if(o.t==='pause'){if(doc.timer?.start===o.start){doc.timer.p=o.p;doc.timer.gaps=o.gaps}}
   else if(o.t==='clear'){if(doc.timer?.start===o.start)doc.timer=null}
   else if(o.t==='goals'){doc.goals=o.goals;doc.target=o.target}
-  else if(o.t==='share')doc.share=o.share
+  else if(o.t==='share'){doc.share=o.share;doc.shareV=1}
+  else if(o.t==='newshare'){if(!doc.shareV){const h=doc.share;if(h.now&&h.today&&!h.week&&!h.tree){doc.share={...h,week:true,tree:true};doc.shareNote=1}doc.shareV=1}}
+  else if(o.t==='noted')doc.shareNote=0
   else if(o.t==='look')doc.look=o.look
   else if(o.t==='tz')doc.tz=o.tz
   else if(o.t==='drop')delete doc.inbox[o.id]
@@ -342,7 +344,7 @@ async function sync(){
     const j=n?await call('',{ops:queue.slice(0,n)}):await call('?d='+today()+'&v='+encodeURIComponent(base.v))
     if(auth!==as)return
     online=true
-    if(!j.same){base=j;queue=queue.slice(n);saveBase();saveQueue();replay();changed=true;checkZone()}
+    if(!j.same){base=j;queue=queue.slice(n);saveBase();saveQueue();replay();changed=true;checkZone();checkShare()}
   }catch(e){
     if(auth!==as)return
     if(e.status===401){leave(false,'Sign in again to keep going. Nothing on this phone was lost.');return}
@@ -354,6 +356,9 @@ async function sync(){
 // Steps arrive from an iPhone Shortcut, so the server has to know which day it is where this phone is.
 const zone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return''}}
 function checkZone(){const z=zone(),m=view.me;if(m.stepKey&&z&&z!==m.tz&&!queue.some(o=>o.t==='tz'))queue.push({t:'tz',tz:z}),saveQueue(),replay()}
+// v3.21 shares "which days" and "my tree" unless switched off. Older accounts that never changed their switches move over the next time
+// they open the app, with a note on the home page. Anyone who changed a switch keeps exactly what they had.
+function checkShare(){if(base.doc.shareV===0&&!queue.some(o=>o.t==='newshare'||o.t==='share'))queue.push({t:'newshare'}),saveQueue(),replay()}
 // Friend and account actions need a connection and answer right away.
 async function ask(body,ok){
   if(busy)return;busy=true;const as=auth
@@ -379,6 +384,7 @@ const modeOf=l=>l.mode==='auto'?(sysDark.matches?'dark':'light'):l.mode==='light
 function applyLook(){
   const l=lookNow(),m=modeOf(l),c=(PALETTES[l.pal]||PALETTES.dogwood)[m],e=document.documentElement
   for(const k in c)e.style.setProperty('--'+k,c[k])
+  e.style.setProperty('--fall',c.fall||c.pop)   // autumn rings; most palettes use their pale color
   e.style.setProperty('--onpop',PALETTES[l.pal]?.light.ink||'#283523')
   e.style.colorScheme=m;e.dataset.mode=m;$('meta[name=theme-color]').content=c.bg
   ls.set('look',{pal:l.pal,mode:l.mode,bg:c.bg})
@@ -398,7 +404,22 @@ function weeksOf(p){const out=[];for(let s=weekStart(FIRST);s<=LAST;s=add(s,7))o
 function streak(p){let d=today(),n=0;if(!mins(p,d))d=add(d,-1);while(mins(p,d)){n++;d=add(d,-1)}return n}
 function best(p){let r=0,b=0;for(let i=0,d=FIRST;i<DAYS;i++,d=add(d,1)){if(mins(p,d)){r++;b=Math.max(b,r)}else r=0}return b}
 
-// ---------- the tree: one ring per week, wood area = hours ----------
+// ---------- the tree: one ring per week, colored by season, wood area = hours ----------
+const SEASON=['var(--sky)','var(--lite)','var(--accent)','var(--fall)']   // winter, spring, summer, fall
+const seasonOf=s=>{const d=add(s,3).slice(5);return d<'03-20'||d>='12-21'?0:d<'06-21'?1:d<'09-22'?2:3}   // by the week's Wednesday
+const ringFill=(s,i)=>i%2?`color-mix(in srgb,${SEASON[s]||SEASON[0]} 84%,#000)`:SEASON[s]||SEASON[0]
+function woodPath(r,i=0){                  // a lumpy, hand-cut outline; each ring differs slightly from the last
+  let s='';for(let j=0;j<72;j++){const a=j/72*2*Math.PI
+    const q=r*(1+.022*Math.sin(3*a+1)+.016*Math.sin(5*a+2+i*.03)+.028*Math.cos(2*a+.4)+.007*Math.sin(9*a+i*.5))
+    s+=(j?'L':'M')+(q*Math.cos(a)).toFixed(2)+' '+(q*Math.sin(a)).toFixed(2)}
+  return s+'Z'}
+// rings: [{r,s,x}] from the middle out. r = radius, s = season, x = extra attributes
+function wood(rings){
+  const n=rings.length,top=rings[n-1].r
+  let g=`<path d="${woodPath(top+Math.min(3,.8+top*.03),n-1)}" fill="var(--ink)"/>`
+  for(let i=n-1;i>=0;i--){const{r,s,x=''}=rings[i]
+    g+=`<path d="${woodPath(r,i)}" fill="${ringFill(s,i)}" stroke="var(--bg)" stroke-width="${Math.min(.7,(r-(rings[i-1]?.r||0))*.13).toFixed(2)}"${x}/>`}
+  return g+`<circle r="${Math.min(3,rings[0].r*.3).toFixed(2)}" fill="var(--ink)" pointer-events="none"/>`}
 function ringPath(r,seed=0){
   let s='';for(let i=0;i<=48;i++){const a=i/48*2*Math.PI
     const q=r*(1+.009*Math.sin(3*a+1+seed)+.008*Math.sin(5*a+2)+.012*Math.cos(2*a))
@@ -408,13 +429,9 @@ const seed='<g fill="none" stroke="var(--accent)"><circle r="18" stroke-width="2
 function tree(p,{R=100,tap=false}={}){
   const T=Math.max(view[p].target*60,1), wk=weeksOf(p).filter(w=>w.done>0), rAt=m=>R*Math.sqrt(m/T)
   let cum=0;const rings=wk.map(w=>({...w,r:rAt(cum+=w.done)}))
-  let g=`<path d="${ringPath(R)}" fill="none" stroke="var(--edge)" stroke-width="1.2" stroke-dasharray="3 5"/>`
+  const g=`<path d="${woodPath(R)}" fill="none" stroke="var(--edge)" stroke-width="1.2" stroke-dasharray="3 5"/>`
   if(!rings.length)return g+`<g transform="translate(0 2)">${seed}</g>`
-  const top=rings[rings.length-1].r
-  g+=`<path d="${ringPath(top+Math.min(4,1.2+top*.04))}" fill="var(--mute)"/>`
-  for(let i=rings.length-1;i>=0;i--){const w=rings[i]
-    g+=`<path d="${ringPath(w.r)}" fill="${w.hit?'var(--lite)':'var(--pop)'}" stroke="var(--accent)" stroke-width="${Math.min(1.1,.35+top/130)}"${tap?` data-act="ring" data-p="${p}" data-s="${w.s}"`:''}/>`}
-  return g+`<circle r="${Math.min(1.8,rings[0].r*.4)}" fill="var(--accent)"/>`}
+  return g+wood(rings.map(w=>({r:w.r,s:seasonOf(w.s),x:tap?` data-act="ring" data-p="${p}" data-s="${w.s}"`:''})))}
 
 // ---------- one progress ring per week, closing at that week's goal ----------
 const weekLabel=s=>nice(s<FIRST?FIRST:s,{month:'long',day:'numeric'})
@@ -469,13 +486,13 @@ const weekDots=f=>f.week?`<div class="wkd" role="img" aria-label="Out ${f.week.f
 function notes(){
   const inb=Object.values(view.me.inbox).map(i=>`<div class="note"><p><b>${esc(i.name)}</b> says you two were outside together ${i.parts[0].d===today()?'today':'on '+nice(i.parts[0].d,{weekday:'long',month:'long',day:'numeric'})} for <b>${fmt(i.parts.reduce((a,x)=>a+x.m,0))}</b>${i.a?` (${esc(i.a.toLowerCase())})`:''}. Add it to your time?</p><div class="two"><button class="mini" data-act="take" data-id="${esc(i.id)}">Add it</button><button class="mini q" data-act="drop" data-id="${esc(i.id)}">No thanks</button></div></div>`)
   const wv=Object.keys(view.me.waves).map(k=>base.friends.find(f=>f.id===k)).filter(Boolean).map(f=>`<div class="note"><p><b>${esc(f.name)}</b> waved at you.</p><div class="two">${f.waved?'':`<button class="mini" data-act="wave" data-p="${f.id}">Wave back</button>`}<button class="mini q" data-act="seen" data-p="${f.id}">Got it</button></div></div>`)
-  return reqs()+inb.join('')+wv.join('')}
+  const sn=view.me.shareNote?`<div class="note"><p><b>New: friends can see your tree</b> and which days you got out this week. Never your hours. You can change it any time on the Friends page.</p><div class="two"><button class="mini" data-act="noted">Sounds good</button><button class="mini q" data-act="unshare">Turn them off</button></div></div>`:''
+  return sn+reqs()+inb.join('')+wv.join('')}
 const reqs=()=>base.reqIn.map(q=>`<div class="note"><p><b>${esc(q.name)}</b> wants to be friends.</p><div class="two"><button class="mini" data-act="accept" data-p="${q.id}">Accept</button><button class="mini q" data-act="unfriend" data-p="${q.id}">No thanks</button></div></div>`).join('')
-function friendTree(f){                   // no scale, no numbers
+function friendTree(f){                   // no scale, no numbers. Its size follows the calendar, the same for everyone
   if(!f.rings?.length)return `<svg class="t" viewBox="-26 -26 52 52" aria-hidden="true">${seed}</svg>`
-  let g=`<path d="${ringPath(103)}" fill="var(--mute)"/>`
-  for(let i=f.rings.length-1;i>=0;i--)g+=`<path d="${ringPath(100*f.rings[i])}" fill="${i%3===1?'var(--lite)':'var(--pop)'}" stroke="var(--accent)" stroke-width="1"/>`
-  return `<svg class="t" viewBox="-106 -106 212 212" role="img" aria-label="${esc(f.name)}'s tree">${g}</svg>`}
+  const wks=Math.max(0,Math.min(52,Math.round((D(weekStart(today()))-D(weekStart(FIRST)))/6048e5))),R=60+40*Math.sqrt(wks/52)
+  return `<svg class="t" viewBox="-112 -112 224 224" role="img" aria-label="${esc(f.name)}'s tree">${wood(f.rings.map((r,i)=>({r:R*r,s:f.seasons?.[i]??0})))}</svg>`}
 const opened={}                             // which fold-outs stay open across redraws
 // Everyone with an account: null while loading, false if it couldn't load
 let people=null
@@ -493,7 +510,7 @@ async function loadBoard(){const as=auth;let r=null
   if(JSON.stringify(board)!==was)drawBoard()}
 // What the Latest updates button shows, newest first. Add a line here with every release people would notice.
 const UPDATES=[
-  ['January 1',['Collin and Emily can each have a ring on the family frame, with a switch in Settings. It\'s off for Emily until she turns it on.']],
+  ['January 1',['Trees have a new look. Rings change color with the seasons, and friends\' trees grow bigger through the year.','Friends can see your tree and which days you got out this week, unless you turn that off. If you\'d already changed your sharing switches, yours stay as they were.','Collin and Emily can each have a ring on the family frame, with a switch in Settings. It\'s off for Emily until she turns it on.']],
   ['December 30',['Everyone can see feature requests and bug reports, with responses from Collin and what\'s done.','Message board on the Friends page.','Latest updates, and a place to send feature requests and bug reports.','Tap the big circle to start, pause and resume your time.','"Save and log activity" ends your time and saves it.','The bottom bar stays put when you scroll.']],
   ['December 29',['Weekly progress rings on the Stats page.','The Friends page lists everyone, so you can add people with a tap.']],
   ['December 28',['Optional step counts from Apple Health.','Add or remove who was with you after saving.']],
@@ -543,7 +560,7 @@ function pageFriends(){
   <section><h2>Message board</h2><p class="mute small">Everyone with an account can read these.</p>
   <div class="addf"><input class="txt" id="msgin" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Say something short" aria-label="Your message" value="${esc(drafts.msgin||'')}"><button class="mini" data-act="post">Post</button></div><div id="board" style="margin-top:8px">${boardList()}</div></section>
   <section><h2>Everyone here</h2><p class="mute small">Tap Add to send a request. You're only friends once they accept.</p>${peopleList()}</section>
-  <section><h2>What friends can see</h2>${tg('now',"When I'm outside now",'Only while your timer is running, not for how long')}${tg('today','That I got outside today','Never how much, and nothing on days off')}${tg('week','Which days I got out this week','Just the days, never how long')}${tg('tree','My tree','Just the rings, with no numbers or progress. Starts growing January 1')}</section>
+  <section><h2>What friends can see</h2>${tg('now',"When I'm outside now",'Only while your timer is running, not for how long')}${tg('today','That I got outside today','Never how much, and nothing on days off')}${tg('week','Which days I got out this week','Just the days, never how long')}${tg('tree','My tree','Just the rings, colored by season, with no numbers or progress')}</section>
   ${base.friends.length?`<section><details id="manage"${opened.manage?' open':''}><summary>Remove a friend</summary>${base.friends.map(f=>`<div class="sum" style="padding:6px 0"><span>${esc(f.name)}</span><button class="mini q" data-act="askremove" data-p="${f.id}">Remove</button></div>`).join('')}</details></section>`:''}`
 }
 function pageCal(){
@@ -590,8 +607,8 @@ function pageStats(){
   return `<h1>${YEAR} so far</h1>
   <section class="first"><p class="hero">${hrs(tot)}</p><p class="mute" style="margin-top:4px">of ${view[p].target.toLocaleString('en-US')} hours outside</p><h2 style="margin-top:10px">${status}</h2>
   ${proj&&tot<T?`<p class="mute">At this rate, you'll finish the year around ${Math.round(proj/60).toLocaleString('en-US')} hours.</p>`:''}</section>
-  <section><h2>Your tree</h2><p class="mute small">Each week adds a ring. More hours, thicker ring. Green rings are weeks you met your goal. The dashed edge is the finish line.</p>
-  <svg class="tree1" viewBox="-106 -106 212 212" role="img" aria-label="Your tree">${tree(p,{tap:true})}</svg><p class="ro" id="ringro">Tap a ring to see that week.</p></section>
+  <section><h2>Your tree</h2><p class="mute small">Each week adds a ring. More hours, thicker ring. Winter is the first color, then spring, summer and fall. The dashed edge is the finish line.</p>
+  <svg class="tree1" viewBox="-112 -112 224 224" role="img" aria-label="Your tree">${tree(p,{tap:true})}</svg><p class="ro" id="ringro">Tap a ring to see that week.</p></section>
   <section><h2>Your weeks</h2><p class="mute small">One ring per week, dated by its first day. It fills toward that week's goal and turns green when you get there.</p>
   <div class="wrs">${weekRings(p)}</div><p class="ro" id="wkro">Tap a week to see your time.</p></section>
   <section><h2>Hours against the plan</h2><div class="leg" style="margin:6px 0"><span><i style="border-color:var(--accent)"></i>You</span><span><i style="border-top:2px dashed var(--mute)"></i>Your plan</span></div>${lineChart(p,n)}<p class="ro" id="linero">Slide across the chart to see any day.</p></section>
@@ -813,6 +830,8 @@ const A={
     show(head(`Remove ${esc(f.name)}?`)+`<p class="mute">You'll stop seeing each other here. No time is deleted. To undo it, one of you has to send a new request.</p><button class="btn" data-act="close">Keep ${esc(f.name)}</button><button class="btn warn" data-act="unfriend" data-p="${f.id}">Remove ${esc(f.name)}</button>`)},
   unfriend:b=>{close();ask({action:'remove',who:b.dataset.p})},
   wave:b=>{const ops=[{t:'wave',to:b.dataset.p,d:today()}];if(view.me.waves[b.dataset.p])ops.push({t:'seen',from:b.dataset.p});send(...ops);toast('Waved.')},
+  noted:()=>send({t:'noted'}),
+  unshare:()=>{send({t:'share',share:{...view.me.share,week:false,tree:false}},{t:'noted'});toast('Both are off.')},
   seen:b=>send({t:'seen',from:b.dataset.p}),
   drop:b=>send({t:'drop',id:b.dataset.id}),
   take:b=>{const i=view.me.inbox[b.dataset.id];if(!i)return
